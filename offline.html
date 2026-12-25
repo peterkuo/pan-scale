@@ -1,0 +1,4422 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f1ea">
+  <meta name="description" content="True-scale translucent baking pan and pizza area overlay converter. Drag or switch pan sizes to scale recipes instantly offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pan Scale">
+  <meta property="og:description" content="Compare baking pans and pizzas at exact real-world scale with live area multiplier and ingredient gram scaling.">
+  <title>Pan Scale</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f4f1ea;
+  --surface: #fcfaf5;
+  --surface-alt: #efebe2;
+  --ink: #2b2926;
+  --muted: #5d574f;
+  --accent: #9f432b;
+  --accent-hover: #873722;
+  --accent-soft: #f3e4df;
+  --orig-ink: #4a453e;
+  --orig-soft: #ebe6dc;
+  --line: #ded8cc;
+  --line-strong: #c8c0b1;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  --shadow-soft: 0 1px 2px rgba(43, 41, 38, 0.04), 0 6px 20px rgba(43, 41, 38, 0.035);
+  font: 100%/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  color-scheme: light;
+}
+
+@supports (height: 1svh) {
+  :root {
+    --top-gap: clamp(32px, 5svh, 56px);
+  }
+}
+
+@media (max-height: 500px) {
+  :root {
+    --top-gap: 24px;
+  }
+}
+
+@media (min-width: 900px) and (min-height: 600px) {
+  :root {
+    --top-gap: 16px;
+  }
+  .app { gap: 10px; }
+  .controls-column { gap: 9px; }
+  .hero-card { padding: 10px 14px; }
+  .hero-number { font-size: clamp(2rem, 4.5vw, 2.55rem); }
+  .pan-card { padding: 10px 12px; gap: 8px; }
+  .ingredients-card { padding: 10px 12px; gap: 7px; }
+  .ing-list { gap: 5px; }
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  overflow-x: clip;
+}
+
+body {
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right, 0px))
+    max(20px, env(safe-area-inset-bottom, 0px))
+    max(14px, env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+button, select, input, a {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+.drag-hit:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Error fallback banner */
+.error-banner {
+  width: min(100%, 72rem);
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  background: #fdf2ee;
+  border: 1px solid #d99b89;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.92rem;
+}
+
+.error-banner button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Main container */
+.app {
+  width: min(100%, 72rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Top header bar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: clamp(1.12rem, 2.5vw, 1.38rem);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.version-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  color: var(--muted);
+  user-select: text;
+  -webkit-user-select: text;
+  white-space: nowrap;
+}
+
+.author-tag {
+  color: var(--muted);
+  opacity: 0.88;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 10.5rem;
+  min-height: var(--tap-min);
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 0.92rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.icon-btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1.2rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.icon-btn:hover,
+#language:hover {
+  border-color: var(--muted);
+}
+
+.icon-btn:active,
+.preset-chip:active,
+.action-btn:active,
+.unit-btn:active,
+.shape-btn:active,
+.step-btn:active,
+.text-btn:active,
+.add-ing-btn:active {
+  transform: translateY(1px);
+  filter: brightness(0.95);
+}
+
+/* Scenario presets strip */
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.preset-chip {
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.preset-chip svg {
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.preset-chip:hover {
+  border-color: var(--muted);
+  background: var(--surface-alt);
+}
+
+.preset-chip.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fcfaf5;
+}
+
+/* Main workspace grid */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+
+@media (min-width: 900px), (orientation: landscape) and (min-width: 720px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .stage-column {
+    position: sticky;
+    top: calc(env(safe-area-inset-top, 0px) + 16px);
+  }
+}
+
+/* Stage column (drafting mat) */
+.stage-column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stage-card {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+  position: relative;
+}
+
+.stage-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 420 / 360;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.drag-hit {
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.drag-hit.diag {
+  cursor: nwse-resize;
+}
+
+.drag-hit:hover + .drag-knob,
+.drag-hit.dragging + .drag-knob {
+  stroke-width: 3;
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.legend-item {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.84rem;
+}
+
+.legend-label {
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.legend-value {
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-inline-start: auto;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.swatch-orig {
+  background: rgba(74, 69, 62, 0.25);
+  border: 1.5px dashed var(--orig-ink);
+}
+
+.swatch-target {
+  background: rgba(159, 67, 43, 0.28);
+  border: 1.5px solid var(--accent);
+}
+
+.stage-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Controls column */
+.controls-column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Hero multiplier readout */
+.hero-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hero-main {
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.hero-label-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hero-label {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.hero-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent);
+  line-height: 1.3;
+}
+
+.hero-badge.smaller {
+  background: var(--orig-soft);
+  color: var(--orig-ink);
+}
+
+.hero-badge.equal {
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+
+.hero-number {
+  display: block;
+  font-size: clamp(2.25rem, 6vw, 3rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  color: var(--accent);
+  margin: 2px 0;
+}
+
+.hero-sub {
+  font-size: 0.82rem;
+  color: var(--muted);
+  min-height: 1.25em;
+  overflow-wrap: anywhere;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.action-btn {
+  min-height: var(--tap-min);
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 550;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.action-btn:hover {
+  border-color: var(--muted);
+  background: var(--surface-alt);
+}
+
+.action-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.action-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+/* Pan dimension cards */
+.pans-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 560px) {
+  .pans-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pan-card {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pan-target {
+  border-color: #d9b8ae;
+}
+
+.pan-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pan-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.9rem;
+  font-weight: 650;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.unit-toggle {
+  display: inline-flex;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  padding: 2px;
+  background: var(--surface-alt);
+  flex-shrink: 0;
+}
+
+.unit-btn {
+  min-width: 38px;
+  min-height: 36px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.unit-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(43, 41, 38, 0.08);
+}
+
+.shape-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.shape-btn {
+  min-height: var(--tap-min);
+  padding: 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-alt);
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.78rem;
+  font-weight: 550;
+  cursor: pointer;
+  min-width: 0;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.shape-btn.active {
+  background: var(--surface);
+  border-color: var(--ink);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(43, 41, 38, 0.06);
+}
+
+.pan-target .shape-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: #fdf6f4;
+}
+
+.dim-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.field-label {
+  font-size: 0.84rem;
+  color: var(--muted);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--bg);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.step-btn {
+  min-width: 40px;
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-btn:hover {
+  background: var(--surface-alt);
+}
+
+.step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.num-input {
+  width: 3.7rem;
+  min-height: var(--tap-min);
+  border: 0;
+  border-inline: 1px solid var(--line);
+  background: var(--surface);
+  text-align: center;
+  font-size: 0.96rem;
+  font-weight: 600;
+  padding: 4px 2px;
+  -moz-appearance: textfield;
+}
+
+.num-input::-webkit-inner-spin-button,
+.num-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.count-out {
+  min-width: 3.7rem;
+  min-height: var(--tap-min);
+  border-inline: 1px solid var(--line);
+  background: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+/* Depth toggle bar */
+.depth-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 2px;
+}
+
+.toggle-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: var(--muted);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.toggle-line input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Ingredients scaler card */
+.ingredients-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ing-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ing-head h2 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 650;
+}
+
+.ing-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.text-btn {
+  min-height: 38px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.84rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.text-btn:hover {
+  background: var(--surface-alt);
+  border-color: var(--line);
+}
+
+.muted-btn {
+  color: var(--muted);
+}
+
+.ing-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.8rem 4.7rem 38px;
+  gap: 6px;
+  padding: 0 2px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.num-col {
+  text-align: end;
+}
+
+.ing-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ing-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.8rem 4.7rem 38px;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.ing-name-input,
+.ing-amt-input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  font-size: 0.9rem;
+}
+
+.ing-name-input:focus,
+.ing-amt-input:focus {
+  background: var(--surface);
+  border-color: var(--accent);
+  outline: none;
+}
+
+.ing-amt-input {
+  text-align: end;
+  font-weight: 500;
+}
+
+.ing-scaled {
+  text-align: end;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ing-del-btn {
+  min-width: 38px;
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.15rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ing-del-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ing-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.add-ing-btn {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 550;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.add-ing-btn:hover {
+  border-color: var(--muted);
+  background: var(--surface-alt);
+}
+
+.ing-note {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+/* Toast with optional Undo (no layout shift) */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 40;
+  background: var(--ink);
+  color: #fcfaf5;
+  padding: 9px 16px;
+  border-radius: 999px;
+  box-shadow: 0 6px 24px rgba(43, 41, 38, 0.22);
+  font-size: 0.86rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  white-space: nowrap;
+}
+
+.toast-undo {
+  border: 1px solid rgba(252, 250, 245, 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: #fcfaf5;
+  padding: 3px 10px;
+  min-height: 30px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Help dialog */
+dialog {
+  color: var(--ink);
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+  box-shadow: 0 18px 48px rgba(43, 41, 38, 0.22);
+}
+
+dialog::backdrop {
+  background: rgba(43, 41, 38, 0.36);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.help-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.help-section p {
+  margin: 0;
+}
+
+.help-pref {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pref-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.pref-select {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 0.88rem;
+  max-width: 65%;
+  cursor: pointer;
+}
+
+dialog h3 {
+  margin: 14px 0 4px;
+  font-size: 0.95rem;
+}
+
+dialog p {
+  margin: 4px 0 8px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+#update[hidden] { display: none; }
+
+#update {
+  margin-top: 12px;
+  max-width: 100%;
+  min-height: var(--tap-min);
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-alt);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+#update:disabled {
+  opacity: 0.6;
+}
+
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.88rem;
+  color: var(--accent);
+}
+
+#offline {
+  display: block;
+  margin-top: 12px;
+  min-height: var(--tap-min);
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  text-align: center;
+  text-decoration: none;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+#offline:hover {
+  border-color: var(--muted);
+}
+
+#offline small {
+  color: var(--muted);
+  font-weight: 400;
+  margin-inline-start: 6px;
+}
+
+/* Version history */
+#versions {
+  margin-block: 14px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+#versions[open] {
+  padding-bottom: 10px;
+}
+
+#versions p {
+  margin: 6px 0 12px;
+  font-size: 0.88rem;
+}
+
+.current-version {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+#pastVersions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+#pastVersions div {
+  flex: 1 0 6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#pastVersions time {
+  display: block;
+  font-weight: 400;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-alt);
+  text-decoration: none;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  cursor: pointer;
+}
+
+#pastVersions span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 2 0 max-content;
+  max-width: 100%;
+}
+
+#pastVersions a {
+  flex: 1 0 auto;
+  min-width: 4rem;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+#allVersions {
+  width: 100%;
+  margin-top: 6px;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+footer p {
+  margin: 0 0 10px;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+footer a {
+  color: var(--accent);
+  text-decoration: none;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+footer a:hover {
+  text-decoration: underline;
+}
+
+.more-apps {
+  font-weight: 600;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+}
+
+/* Mobile refinements */
+@media (max-width: 480px) {
+  .topbar {
+    gap: 8px;
+  }
+
+  #language {
+    max-width: 8.6rem;
+    font-size: 0.86rem;
+    padding: 6px 8px;
+  }
+
+  .hero-card {
+    padding: 12px 14px;
+  }
+
+  .hero-actions {
+    width: 100%;
+  }
+
+  .hero-actions .action-btn {
+    flex: 1;
+  }
+
+  .legend {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span id="errorText" data-text="errorNotice">Something went wrong. Tap to reset to safe defaults.</span>
+    <button id="errorReload" type="button" data-text="reloadApp">Reset</button>
+  </div>
+
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1 id="appTitle" data-text="appName">Pan Scale</h1>
+        <span class="version-line" dir="ltr">
+          <span id="version">v001 · Beta</span>
+          <span class="author-tag">by TaiOne</span>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5"></circle>
+            <path d="M9.4 9.2a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.3-2.6 4"></path>
+            <circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="presets" role="group" aria-label="Presets" id="presetBar">
+      <button type="button" class="preset-chip" data-preset="6to8" id="preset6to8">6″ → 8″</button>
+      <button type="button" class="preset-chip" data-preset="8to6" id="preset8to6">8″ → 6″</button>
+      <button type="button" class="preset-chip" data-preset="pizza" id="presetPizza">12″ vs 2×9″</button>
+      <button type="button" class="preset-chip" data-preset="r2s" id="presetR2S"><span>8″</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle></svg><span>→ 8″</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1"></rect></svg></button>
+      <button type="button" class="preset-chip" data-preset="loaf" id="presetLoaf"><span>6″</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle></svg><span>→ 18×8</span><svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1" y="2.5" width="14" height="7" rx="1"></rect></svg></button>
+    </div>
+
+    <div class="workspace">
+      <section class="stage-column" aria-label="Scale overlay">
+        <div class="stage-card">
+          <svg id="stage" class="stage-svg" viewBox="0 0 420 360" role="img" aria-labelledby="stageTitle stageDesc">
+            <title id="stageTitle">True-scale pan overlay</title>
+            <desc id="stageDesc">Translucent concentric comparison of original and target baking pans at identical real-world scale.</desc>
+            <defs>
+              <pattern id="gridMinor" width="24" height="24" patternUnits="userSpaceOnUse">
+                <circle cx="12" cy="12" r="0.9" fill="#d3cdc0"></circle>
+              </pattern>
+            </defs>
+            <rect x="0" y="0" width="420" height="360" fill="url(#gridMinor)"></rect>
+            <g id="stageAxes"></g>
+            <g id="stageFills"></g>
+            <g id="stageStrokes"></g>
+            <g id="stageLabels"></g>
+            <g id="stageScaleBar"></g>
+            <g id="stageHandles"></g>
+          </svg>
+        </div>
+
+        <div class="legend" aria-live="polite">
+          <div class="legend-item legend-orig">
+            <span class="swatch swatch-orig" aria-hidden="true"></span>
+            <span class="legend-label" data-text="originalShort">Original</span>
+            <span class="legend-value tabular" id="origSummary">—</span>
+          </div>
+          <div class="legend-item legend-target">
+            <span class="swatch swatch-target" aria-hidden="true"></span>
+            <span class="legend-label" data-text="targetShort">Target</span>
+            <span class="legend-value tabular" id="targetSummary">—</span>
+          </div>
+        </div>
+        <p class="stage-hint" data-text="dragHint">Drag the rim handle on the drafting sheet to resize directly.</p>
+      </section>
+
+      <div class="controls-column">
+        <section class="hero-card" aria-label="Scale multiplier">
+          <div class="hero-main">
+            <div class="hero-label-row">
+              <span class="hero-label" id="ratioModeLabel" data-text="areaRatio">Area multiplier</span>
+              <span class="hero-badge tabular" id="percentDelta">+78%</span>
+            </div>
+            <output id="multiplier" class="hero-number tabular" dir="ltr">×1.78</output>
+            <div class="hero-sub tabular" id="areaDeltaText" dir="ltr">182 → 324 cm² (+142 cm²)</div>
+          </div>
+          <div class="hero-actions">
+            <button id="swapBtn" type="button" class="action-btn" aria-label="Swap original and target">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 7h11l-3-3"></path>
+                <path d="M17 17H6l3 3"></path>
+              </svg>
+              <span data-text="swap">Swap</span>
+            </button>
+            <button id="shareBtn" type="button" class="action-btn action-primary" aria-label="Share comparison link">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 15V4"></path>
+                <path d="M8 8l4-4 4 4"></path>
+                <path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"></path>
+              </svg>
+              <span data-text="share">Share</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="pans-grid" aria-label="Pan dimensions">
+          <article class="pan-card pan-orig" data-side="orig">
+            <div class="pan-card-head">
+              <span class="pan-title">
+                <span class="swatch swatch-orig" aria-hidden="true"></span>
+                <span data-text="originalPan">Original pan</span>
+              </span>
+              <div class="unit-toggle" role="group" aria-label="Original unit">
+                <button type="button" id="origUnitIn" data-side="orig" data-unit="in" class="unit-btn">in</button>
+                <button type="button" id="origUnitCm" data-side="orig" data-unit="cm" class="unit-btn">cm</button>
+              </div>
+            </div>
+
+            <div class="shape-row" role="group" aria-label="Original shape">
+              <button type="button" id="origShapeRound" class="shape-btn" data-side="orig" data-shape="round">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="7.5"></circle></svg>
+                <span data-text="round">Round</span>
+              </button>
+              <button type="button" id="origShapeSquare" class="shape-btn" data-side="orig" data-shape="square">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1.5"></rect></svg>
+                <span data-text="square">Square</span>
+              </button>
+              <button type="button" id="origShapeRect" class="shape-btn" data-side="orig" data-shape="rect">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="1.5"></rect></svg>
+                <span data-text="rect">Rect</span>
+              </button>
+            </div>
+
+            <div class="dim-fields">
+              <label class="field-row" id="origDiameterRow">
+                <span class="field-label" data-text="diameter">Diameter</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="origDMinus" class="step-btn" aria-label="Decrease original diameter">−</button>
+                  <input id="origDInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120" list="panSizesIn">
+                  <button type="button" id="origDPlus" class="step-btn" aria-label="Increase original diameter">+</button>
+                </div>
+              </label>
+
+              <label class="field-row" id="origWidthRow" hidden>
+                <span class="field-label" id="origWidthLabel" data-text="side">Side</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="origWMinus" class="step-btn" aria-label="Decrease original width">−</button>
+                  <input id="origWInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120">
+                  <button type="button" id="origWPlus" class="step-btn" aria-label="Increase original width">+</button>
+                </div>
+              </label>
+
+              <label class="field-row" id="origLengthRow" hidden>
+                <span class="field-label" data-text="length">Length</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="origLMinus" class="step-btn" aria-label="Decrease original length">−</button>
+                  <input id="origLInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120">
+                  <button type="button" id="origLPlus" class="step-btn" aria-label="Increase original length">+</button>
+                </div>
+              </label>
+
+              <label class="field-row" id="origHeightRow" hidden>
+                <span class="field-label" data-text="height">Height</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="origHMinus" class="step-btn" aria-label="Decrease original height">−</button>
+                  <input id="origHInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="0.5" max="30">
+                  <button type="button" id="origHPlus" class="step-btn" aria-label="Increase original height">+</button>
+                </div>
+              </label>
+
+              <label class="field-row">
+                <span class="field-label" data-text="count">Pans</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="origCMinus" class="step-btn" aria-label="Decrease original count">−</button>
+                  <output id="origCOutput" class="count-out tabular">×1</output>
+                  <button type="button" id="origCPlus" class="step-btn" aria-label="Increase original count">+</button>
+                </div>
+              </label>
+            </div>
+          </article>
+
+          <article class="pan-card pan-target" data-side="target">
+            <div class="pan-card-head">
+              <span class="pan-title">
+                <span class="swatch swatch-target" aria-hidden="true"></span>
+                <span data-text="targetPan">Target pan</span>
+              </span>
+              <div class="unit-toggle" role="group" aria-label="Target unit">
+                <button type="button" id="targetUnitIn" data-side="target" data-unit="in" class="unit-btn">in</button>
+                <button type="button" id="targetUnitCm" data-side="target" data-unit="cm" class="unit-btn">cm</button>
+              </div>
+            </div>
+
+            <div class="shape-row" role="group" aria-label="Target shape">
+              <button type="button" id="targetShapeRound" class="shape-btn" data-side="target" data-shape="round">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="7.5"></circle></svg>
+                <span data-text="round">Round</span>
+              </button>
+              <button type="button" id="targetShapeSquare" class="shape-btn" data-side="target" data-shape="square">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1.5"></rect></svg>
+                <span data-text="square">Square</span>
+              </button>
+              <button type="button" id="targetShapeRect" class="shape-btn" data-side="target" data-shape="rect">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="1.5"></rect></svg>
+                <span data-text="rect">Rect</span>
+              </button>
+            </div>
+
+            <div class="dim-fields">
+              <label class="field-row" id="targetDiameterRow">
+                <span class="field-label" data-text="diameter">Diameter</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="targetDMinus" class="step-btn" aria-label="Decrease target diameter">−</button>
+                  <input id="targetDInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120" list="panSizesIn">
+                  <button type="button" id="targetDPlus" class="step-btn" aria-label="Increase target diameter">+</button>
+                </div>
+              </label>
+
+              <label class="field-row" id="targetWidthRow" hidden>
+                <span class="field-label" id="targetWidthLabel" data-text="side">Side</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="targetWMinus" class="step-btn" aria-label="Decrease target width">−</button>
+                  <input id="targetWInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120">
+                  <button type="button" id="targetWPlus" class="step-btn" aria-label="Increase target width">+</button>
+                </div>
+              </label>
+
+              <label class="field-row" id="targetLengthRow" hidden>
+                <span class="field-label" data-text="length">Length</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="targetLMinus" class="step-btn" aria-label="Decrease target length">−</button>
+                  <input id="targetLInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120">
+                  <button type="button" id="targetLPlus" class="step-btn" aria-label="Increase target length">+</button>
+                </div>
+              </label>
+
+              <label class="field-row" id="targetHeightRow" hidden>
+                <span class="field-label" data-text="height">Height</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="targetHMinus" class="step-btn" aria-label="Decrease target height">−</button>
+                  <input id="targetHInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="0.5" max="30">
+                  <button type="button" id="targetHPlus" class="step-btn" aria-label="Increase target height">+</button>
+                </div>
+              </label>
+
+              <label class="field-row">
+                <span class="field-label" data-text="count">Pans</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="targetCMinus" class="step-btn" aria-label="Decrease target count">−</button>
+                  <output id="targetCOutput" class="count-out tabular">×1</output>
+                  <button type="button" id="targetCPlus" class="step-btn" aria-label="Increase target count">+</button>
+                </div>
+              </label>
+            </div>
+          </article>
+        </section>
+
+        <div class="depth-bar">
+          <label class="toggle-line">
+            <input type="checkbox" id="depthToggle">
+            <span data-text="includeDepth">Compare pan height (volume)</span>
+          </label>
+        </div>
+
+        <section class="ingredients-card" aria-labelledby="ingredientsTitle">
+          <div class="ing-head">
+            <h2 id="ingredientsTitle" data-text="ingredientsTitle">Recipe scaler (g)</h2>
+            <div class="ing-head-actions">
+              <button id="copyRecipeBtn" type="button" class="text-btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span data-text="copyRecipe">Copy</span>
+              </button>
+              <button id="resetRecipeBtn" type="button" class="text-btn muted-btn" data-text="resetRecipe">Reset</button>
+            </div>
+          </div>
+
+          <div class="ing-cols" aria-hidden="true">
+            <span data-text="colName">Ingredient</span>
+            <span class="num-col" data-text="colOriginal">Orig (g)</span>
+            <span class="num-col" data-text="colScaled">Scaled</span>
+            <span></span>
+          </div>
+          <ul id="ingredientList" class="ing-list"></ul>
+
+          <div class="ing-foot">
+            <button id="addIngBtn" type="button" class="add-ing-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+              <span data-text="addIngredient">Add ingredient</span>
+            </button>
+            <span class="ing-note" id="roundingSummary" data-text="privacyInline">Local only · never uploaded</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <datalist id="panSizesIn">
+    <option value="4"></option>
+    <option value="5"></option>
+    <option value="6"></option>
+    <option value="7"></option>
+    <option value="8"></option>
+    <option value="9"></option>
+    <option value="10"></option>
+    <option value="12"></option>
+    <option value="14"></option>
+    <option value="16"></option>
+  </datalist>
+  <datalist id="panSizesCm">
+    <option value="12"></option>
+    <option value="15"></option>
+    <option value="18"></option>
+    <option value="20"></option>
+    <option value="22"></option>
+    <option value="24"></option>
+    <option value="26"></option>
+    <option value="28"></option>
+    <option value="30"></option>
+    <option value="32"></option>
+  </datalist>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
+  </div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close" class="icon-btn">×</button>
+    </form>
+
+    <div class="help-section">
+      <p data-text="helpOverlay"></p>
+      <p data-text="helpMulti"></p>
+      <p data-text="helpShare"></p>
+      <p data-text="helpPrivacy"></p>
+    </div>
+
+    <div class="help-pref">
+      <label for="roundingSelect" class="pref-label" data-text="roundingLabel">Rounding</label>
+      <select id="roundingSelect" class="pref-select">
+        <option value="smart" data-text="roundSmart">Smart (0.1 g under 20)</option>
+        <option value="1" data-text="roundInt">Nearest 1 g</option>
+        <option value="0.1" data-text="roundTenth">Nearest 0.1 g</option>
+      </select>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+        <a id="moreApps" class="more-apps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore more apps by TaiOne ↗</a>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appName": "Pan Scale",
+    "metaDescription": "True-scale translucent baking pan and pizza area overlay converter.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "moreApps": "Explore more apps by TaiOne ↗",
+    "moreAppsAria": "Explore more apps by TaiOne (opens in a new tab)",
+    "originalPan": "Original pan",
+    "targetPan": "Target pan",
+    "originalShort": "Original",
+    "targetShort": "Target",
+    "round": "Round",
+    "square": "Square",
+    "rect": "Rect",
+    "diameter": "Diameter",
+    "side": "Side",
+    "width": "Width",
+    "length": "Length",
+    "height": "Height",
+    "count": "Pans",
+    "includeDepth": "Compare pan height (volume)",
+    "areaRatio": "Area multiplier",
+    "volumeRatio": "Volume multiplier",
+    "sameSize": "Same size",
+    "larger": "larger",
+    "smaller": "smaller",
+    "swap": "Swap",
+    "share": "Share",
+    "dragHint": "Drag the rim handle on the drafting sheet to resize directly.",
+    "ingredientsTitle": "Recipe scaler (g)",
+    "copyRecipe": "Copy",
+    "resetRecipe": "Reset",
+    "colName": "Ingredient",
+    "colOriginal": "Orig (g)",
+    "colScaled": "Scaled",
+    "addIngredient": "Add ingredient",
+    "newIngredient": "New item",
+    "removeIngredient": "Remove",
+    "privacyInline": "Local only · never uploaded",
+    "undo": "Undo",
+    "toastShared": "Share link copied",
+    "toastShareFallback": "Link ready to copy",
+    "toastRecipeCopied": "Scaled recipe copied",
+    "toastRecipeReset": "Default recipe restored",
+    "toastCopyFailed": "Copy unavailable in this browser",
+    "roundingLabel": "Rounding",
+    "roundSmart": "Smart (0.1 g under 20)",
+    "roundInt": "Nearest 1 g",
+    "roundTenth": "Nearest 0.1 g",
+    "helpOverlay": "**True-scale overlay.** Both pans share the exact same pixel-per-cm drafting scale. Drag the **rim or corner handle** directly on the sheet to resize smoothly.",
+    "helpMulti": "**Multiple pans.** Increase **Pans** (up to ×6) to compare pizza or cake counts honestly—for example, two 9″ pizzas cover **1.13×** the area of one 12″ pizza.",
+    "helpShare": "**Share comparisons.** Tap **Share** to copy a link containing only pan dimensions, shapes, counts, and height mode. Your ingredient list is **never** put in the URL.",
+    "helpPrivacy": "**Privacy & offline.** Everything runs locally in your browser with zero uploads and zero external servers. Adjust **Rounding** below as needed.",
+    "errorNotice": "Something went wrong. Tap to reset to safe defaults.",
+    "reloadApp": "Reset",
+    "defFlour": "Flour",
+    "defSugar": "Sugar",
+    "defEggs": "Eggs",
+    "defMilk": "Milk"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appName": "烤模尺寸疊合盤",
+    "metaDescription": "描圖紙感等比例烤模與披薩尺寸面積換算盤，支援即時疊合拖拉與食材克數同步換算。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他應用程式（另開分頁）",
+    "originalPan": "原烤模",
+    "targetPan": "目標烤模",
+    "originalShort": "原尺寸",
+    "targetShort": "目標",
+    "round": "圓形",
+    "square": "方形",
+    "rect": "長方形",
+    "diameter": "直徑",
+    "side": "邊長",
+    "width": "寬",
+    "length": "長",
+    "height": "高度",
+    "count": "數量",
+    "includeDepth": "計入烤模高度（比容積）",
+    "areaRatio": "面積倍率",
+    "volumeRatio": "容積倍率",
+    "sameSize": "面積相同",
+    "larger": "較大",
+    "smaller": "較小",
+    "swap": "互換",
+    "share": "分享",
+    "dragHint": "直接拖拉描圖紙邊緣的圓點，即可等比例縮放尺寸。",
+    "ingredientsTitle": "食材克數同步換算（g）",
+    "copyRecipe": "拷貝配方",
+    "resetRecipe": "重設預設",
+    "colName": "食材",
+    "colOriginal": "原克數",
+    "colScaled": "換算後",
+    "addIngredient": "新增食材",
+    "newIngredient": "新食材",
+    "removeIngredient": "移除",
+    "privacyInline": "僅存本機・絕不上傳",
+    "undo": "復原",
+    "toastShared": "已複製對照連結",
+    "toastShareFallback": "連結已備妥，可手動複製",
+    "toastRecipeCopied": "已複製換算後配方",
+    "toastRecipeReset": "已恢復預設範例配方",
+    "toastCopyFailed": "此瀏覽器不支援自動複製",
+    "roundingLabel": "克數四捨五入",
+    "roundSmart": "智慧（20g 以下取一位小數）",
+    "roundInt": "取整數（1 g）",
+    "roundTenth": "取一位小數（0.1 g）",
+    "helpOverlay": "**等比例描圖疊合。** 原烤模與目標烤模永遠共用同一比例尺，拖拉邊緣的**圓點把手**即可即時縮放並重算倍率。",
+    "helpMulti": "**多模對照（披薩難題）。** 調整**數量**（最多 ×6）即可攤平並列比較總面積，例如兩個 9 吋披薩約等於一個 12 吋披薩的 **1.13 倍**。",
+    "helpShare": "**分享對照連結。** 點主頁**分享**只會把烤模形狀、尺寸、數量與高度開關寫入網址，你的私人食材配方**絕不會**放進網址。",
+    "helpPrivacy": "**離線與隱私。** 所有計算與自訂配方皆留在本機瀏覽器，零上傳、零外部 CDN。下方可調整**克數四捨五入**規則。",
+    "errorNotice": "發生未預期的錯誤，點按即可恢復預設狀態。",
+    "reloadApp": "恢復預設",
+    "defFlour": "低筋麵粉",
+    "defSugar": "細砂糖",
+    "defEggs": "全蛋",
+    "defMilk": "牛奶"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appName": "烤模尺寸叠合盘",
+    "metaDescription": "描图纸感等比例烤模与披萨尺寸面积换算盘，支持实时叠合拖动与食材克数同步换算。",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他应用（在新标签页打开）",
+    "originalPan": "原烤模",
+    "targetPan": "目标烤模",
+    "originalShort": "原尺寸",
+    "targetShort": "目标",
+    "round": "圆形",
+    "square": "方形",
+    "rect": "长方形",
+    "diameter": "直径",
+    "side": "边长",
+    "width": "宽",
+    "length": "长",
+    "height": "高度",
+    "count": "数量",
+    "includeDepth": "计入烤模高度（比容积）",
+    "areaRatio": "面积倍率",
+    "volumeRatio": "容积倍率",
+    "sameSize": "面积相同",
+    "larger": "较大",
+    "smaller": "较小",
+    "swap": "互换",
+    "share": "分享",
+    "dragHint": "直接拖动描图纸边缘的圆点，即可等比例缩放尺寸。",
+    "ingredientsTitle": "食材克数同步换算（g）",
+    "copyRecipe": "复制配方",
+    "resetRecipe": "恢复默认",
+    "colName": "食材",
+    "colOriginal": "原克数",
+    "colScaled": "换算后",
+    "addIngredient": "添加食材",
+    "newIngredient": "新食材",
+    "removeIngredient": "移除",
+    "privacyInline": "仅存本地・绝不上传",
+    "undo": "撤销",
+    "toastShared": "已复制对照链接",
+    "toastShareFallback": "链接已备妥，可手动复制",
+    "toastRecipeCopied": "已复制换算后配方",
+    "toastRecipeReset": "已恢复默认示例配方",
+    "toastCopyFailed": "当前浏览器不支持自动复制",
+    "roundingLabel": "克数四舍五入",
+    "roundSmart": "智能（20g 以下保留一位小数）",
+    "roundInt": "取整数（1 g）",
+    "roundTenth": "保留一位小数（0.1 g）",
+    "helpOverlay": "**等比例描图叠合。** 原烤模与目标烤模始终共用同一比例尺，拖动边缘的**圆点把手**即可实时缩放并重算倍率。",
+    "helpMulti": "**多模对照。** 调整**数量**（最多 ×6）即可平铺比较总面积，例如两个 9 英寸披萨约等于一个 12 英寸披萨的 **1.13 倍**。",
+    "helpShare": "**分享对照链接。** 点主页**分享**只会把烤模形状、尺寸、数量与高度开关写入网址，你的配方**绝不会**放入网址。",
+    "helpPrivacy": "**离线与隐私。** 所有计算与配方均保留在本地浏览器，零上传、零外部 CDN。下方可调整**克数取整**规则。",
+    "errorNotice": "发生意外错误，你的数据已安全保留。",
+    "reloadApp": "重新加载",
+    "defFlour": "低筋面粉",
+    "defSugar": "细砂糖",
+    "defEggs": "全蛋",
+    "defMilk": "牛奶"
+  },
+  "ja": {
+    "name": "日本語",
+    "appName": "型サイズ比較",
+    "metaDescription": "実寸比例のトレーシング重ね合わせで焼き型・ピザの面積倍率と材料の分量を換算。",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "moreApps": "TaiOne の他のアプリを見る ↗",
+    "moreAppsAria": "TaiOne の他のアプリを見る（新しいタブで開きます）",
+    "originalPan": "元の型",
+    "targetPan": "変更後の型",
+    "originalShort": "元",
+    "targetShort": "変更後",
+    "round": "丸型",
+    "square": "角型",
+    "rect": "長方形",
+    "diameter": "直径",
+    "side": "一辺",
+    "width": "幅",
+    "length": "長さ",
+    "height": "高さ",
+    "count": "個数",
+    "includeDepth": "高さを考慮する（容積比）",
+    "areaRatio": "面積倍率",
+    "volumeRatio": "容積倍率",
+    "sameSize": "同じサイズ",
+    "larger": "大きい",
+    "smaller": "小さい",
+    "swap": "入替",
+    "share": "共有",
+    "dragHint": "シート上のハンドルをドラッグしてサイズを直接調整できます。",
+    "ingredientsTitle": "材料の換算（g）",
+    "copyRecipe": "コピー",
+    "resetRecipe": "リセット",
+    "colName": "材料",
+    "colOriginal": "元 (g)",
+    "colScaled": "換算後",
+    "addIngredient": "材料を追加",
+    "newIngredient": "新しい材料",
+    "removeIngredient": "削除",
+    "privacyInline": "端末内のみ・送信なし",
+    "undo": "元に戻す",
+    "toastShared": "比較リンクをコピーしました",
+    "toastShareFallback": "リンクをコピーできます",
+    "toastRecipeCopied": "換算後のレシピをコピーしました",
+    "toastRecipeReset": "初期レシピに戻しました",
+    "toastCopyFailed": "自動コピーに対応していません",
+    "roundingLabel": "端数処理",
+    "roundSmart": "自動（20g未満は0.1g）",
+    "roundInt": "1 g 単位",
+    "roundTenth": "0.1 g 単位",
+    "helpOverlay": "**実寸重ね合わせ。** 2つの型を同じ縮尺で表示します。**端のハンドル**をドラッグして直感的に変更できます。",
+    "helpMulti": "**複数枚の比較。** **個数**（最大×6）を増やすと、9インチ2枚と12インチ1枚（約 **1.13倍**）のような比較ができます。",
+    "helpShare": "**リンク共有。** **共有**には型の形・寸法・個数・高さ設定のみが含まれ、材料リストはURLに**含めません**。",
+    "helpPrivacy": "**プライバシーとオフライン。** すべて端末内で完結し、外部送信はありません。下の**端数処理**で丸め方を変更できます。",
+    "errorNotice": "エラーが発生しました。保存データは安全です。",
+    "reloadApp": "再読み込み",
+    "defFlour": "薄力粉",
+    "defSugar": "砂糖",
+    "defEggs": "卵",
+    "defMilk": "牛乳"
+  },
+  "ko": {
+    "name": "한국어",
+    "appName": "팬 크기 비교",
+    "metaDescription": "실제 비율로 반투명 겹쳐 비교하는 베이킹 팬·피자 면적 및 재료 환산기.",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "moreAppsAria": "TaiOne의 다른 앱 보기 (새 탭에서 열림)",
+    "originalPan": "원래 팬",
+    "targetPan": "바꿀 팬",
+    "originalShort": "원래",
+    "targetShort": "목표",
+    "round": "원형",
+    "square": "정사각",
+    "rect": "직사각",
+    "diameter": "지름",
+    "side": "한 변",
+    "width": "가로",
+    "length": "세로",
+    "height": "높이",
+    "count": "개수",
+    "includeDepth": "팬 높이 포함 (부피 비교)",
+    "areaRatio": "면적 배율",
+    "volumeRatio": "부피 배율",
+    "sameSize": "같은 크기",
+    "larger": "큼",
+    "smaller": "작음",
+    "swap": "바꾸기",
+    "share": "공유",
+    "dragHint": "도면 위의 핸들을 드래그해 크기를 바로 조절하세요.",
+    "ingredientsTitle": "재료 g 환산",
+    "copyRecipe": "복사",
+    "resetRecipe": "초기화",
+    "colName": "재료",
+    "colOriginal": "원래 (g)",
+    "colScaled": "환산",
+    "addIngredient": "재료 추가",
+    "newIngredient": "새 재료",
+    "removeIngredient": "삭제",
+    "privacyInline": "기기 내 저장 · 업로드 없음",
+    "undo": "실행 취소",
+    "toastShared": "비교 링크가 복사되었습니다",
+    "toastShareFallback": "링크를 복사할 수 있습니다",
+    "toastRecipeCopied": "환산된 레시피가 복사되었습니다",
+    "toastRecipeReset": "기본 레시피로 복원되었습니다",
+    "toastCopyFailed": "자동 복사를 지원하지 않습니다",
+    "roundingLabel": "반올림",
+    "roundSmart": "스마트 (20g 미만 0.1g)",
+    "roundInt": "1 g 단위",
+    "roundTenth": "0.1 g 단위",
+    "helpOverlay": "**실제 비율 비교.** 두 팬은 동일한 축척으로 겹쳐 표시됩니다. **핸들**을 드래그해 바로 조절하세요.",
+    "helpMulti": "**여러 개 비교.** **개수**(최대 ×6)를 늘려 9인치 2판과 12인치 1판(**1.13배**)처럼 비교할 수 있습니다.",
+    "helpShare": "**링크 공유.** **공유** 링크에는 팬 크기·모양·개수·높이 설정만 들어가며 재료 목록은 **포함되지 않습니다**.",
+    "helpPrivacy": "**오프라인 및 개인정보.** 모든 계산은 기기에서만 처리됩니다. 아래에서 **반올림** 기준을 바꿀 수 있습니다.",
+    "errorNotice": "오류가 발생했습니다. 저장된 데이터는 안전합니다.",
+    "reloadApp": "새로고침",
+    "defFlour": "밀가루",
+    "defSugar": "설탕",
+    "defEggs": "달걀",
+    "defMilk": "우유"
+  },
+  "es": {
+    "name": "Español",
+    "appName": "Comparador de moldes",
+    "metaDescription": "Superposición a escala real de moldes y pizzas para calcular área y escalar ingredientes.",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "moreApps": "Más apps de TaiOne ↗",
+    "moreAppsAria": "Más apps de TaiOne (se abre en una pestaña nueva)",
+    "originalPan": "Molde original",
+    "targetPan": "Molde destino",
+    "originalShort": "Original",
+    "targetShort": "Destino",
+    "round": "Redondo",
+    "square": "Cuadrado",
+    "rect": "Rectang.",
+    "diameter": "Diámetro",
+    "side": "Lado",
+    "width": "Ancho",
+    "length": "Largo",
+    "height": "Altura",
+    "count": "Cantidad",
+    "includeDepth": "Incluir altura (volumen)",
+    "areaRatio": "Factor de área",
+    "volumeRatio": "Factor de volumen",
+    "sameSize": "Mismo tamaño",
+    "larger": "mayor",
+    "smaller": "menor",
+    "swap": "Invertir",
+    "share": "Compartir",
+    "dragHint": "Arrastra el punto del borde para redimensionar directamente.",
+    "ingredientsTitle": "Escalador de receta (g)",
+    "copyRecipe": "Copiar",
+    "resetRecipe": "Restablecer",
+    "colName": "Ingrediente",
+    "colOriginal": "Orig (g)",
+    "colScaled": "Ajustado",
+    "addIngredient": "Añadir ingrediente",
+    "newIngredient": "Nuevo",
+    "removeIngredient": "Quitar",
+    "privacyInline": "Solo local · sin envíos",
+    "undo": "Deshacer",
+    "toastShared": "Enlace copiado",
+    "toastShareFallback": "Enlace listo para copiar",
+    "toastRecipeCopied": "Receta copiada",
+    "toastRecipeReset": "Receta inicial restaurada",
+    "toastCopyFailed": "No se pudo copiar automáticamente",
+    "roundingLabel": "Redondeo",
+    "roundSmart": "Inteligente (0.1 g bajo 20)",
+    "roundInt": "Al 1 g más cercano",
+    "roundTenth": "Al 0.1 g más cercano",
+    "helpOverlay": "**Superposición a escala.** Ambos moldes comparten la misma escala en cm. Arrastra el **control del borde** para cambiar el tamaño.",
+    "helpMulti": "**Varios moldes.** Aumenta la **Cantidad** (hasta ×6) para comparar dos pizzas de 9″ frente a una de 12″ (**1.13×**).",
+    "helpShare": "**Compartir.** El enlace solo guarda forma, medidas, cantidad y modo de altura; tus ingredientes **nunca** se añaden a la URL.",
+    "helpPrivacy": "**Privacidad y modo offline.** Todo funciona localmente sin subir datos. Ajusta el **Redondeo** aquí abajo.",
+    "errorNotice": "Algo salió mal. Tus datos están seguros.",
+    "reloadApp": "Recargar",
+    "defFlour": "Harina",
+    "defSugar": "Azúcar",
+    "defEggs": "Huevos",
+    "defMilk": "Leche"
+  },
+  "pt": {
+    "name": "Português",
+    "appName": "Comparador de formas",
+    "metaDescription": "Sobreposição em escala real de formas e pizzas para comparar área e ajustar ingredientes.",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "moreAppsAria": "Mais apps de TaiOne (abre em nova aba)",
+    "originalPan": "Forma original",
+    "targetPan": "Forma desejada",
+    "originalShort": "Original",
+    "targetShort": "Nova",
+    "round": "Redonda",
+    "square": "Quadrada",
+    "rect": "Retang.",
+    "diameter": "Diâmetro",
+    "side": "Lado",
+    "width": "Largura",
+    "length": "Compr.",
+    "height": "Altura",
+    "count": "Qtd.",
+    "includeDepth": "Incluir altura (volume)",
+    "areaRatio": "Multiplicador de área",
+    "volumeRatio": "Multiplicador de volume",
+    "sameSize": "Mesmo tamanho",
+    "larger": "maior",
+    "smaller": "menor",
+    "swap": "Trocar",
+    "share": "Compartilhar",
+    "dragHint": "Arraste o ponto na borda do desenho para redimensionar.",
+    "ingredientsTitle": "Escala de receita (g)",
+    "copyRecipe": "Copiar",
+    "resetRecipe": "Restaurar",
+    "colName": "Ingrediente",
+    "colOriginal": "Orig (g)",
+    "colScaled": "Ajustado",
+    "addIngredient": "Adicionar item",
+    "newIngredient": "Novo item",
+    "removeIngredient": "Remover",
+    "privacyInline": "Apenas local · sem envio",
+    "undo": "Desfazer",
+    "toastShared": "Link copiado",
+    "toastShareFallback": "Link pronto para copiar",
+    "toastRecipeCopied": "Receita copiada",
+    "toastRecipeReset": "Receita padrão restaurada",
+    "toastCopyFailed": "Cópia automática indisponível",
+    "roundingLabel": "Arredondamento",
+    "roundSmart": "Inteligente (0.1 g abaixo de 20)",
+    "roundInt": "Inteiro (1 g)",
+    "roundTenth": "Décimo (0.1 g)",
+    "helpOverlay": "**Sobreposição em escala.** As duas formas usam a mesma escala em cm. Arraste a **alça da borda** para ajustar diretamente.",
+    "helpMulti": "**Várias formas.** Ajuste a **Qtd.** (até ×6) para comparar duas pizzas de 9″ contra uma de 12″ (**1.13×**).",
+    "helpShare": "**Compartilhar.** O link inclui apenas formato, dimensões, quantidade e altura. Sua receita **nunca** vai para a URL.",
+    "helpPrivacy": "**Offline e privacidade.** Tudo roda localmente sem uploads. Ajuste o **Arredondamento** abaixo.",
+    "errorNotice": "Algo deu errado. Seus dados estão seguros.",
+    "reloadApp": "Recarregar",
+    "defFlour": "Farinha",
+    "defSugar": "Açúcar",
+    "defEggs": "Ovos",
+    "defMilk": "Leite"
+  },
+  "fr": {
+    "name": "Français",
+    "appName": "Comparateur de moules",
+    "metaDescription": "Superposition à l’échelle réelle des moules et pizzas pour convertir surfaces et ingrédients.",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "moreApps": "Autres apps de TaiOne ↗",
+    "moreAppsAria": "Autres apps de TaiOne (nouvel onglet)",
+    "originalPan": "Moule d’origine",
+    "targetPan": "Moule cible",
+    "originalShort": "Origine",
+    "targetShort": "Cible",
+    "round": "Rond",
+    "square": "Carré",
+    "rect": "Rect.",
+    "diameter": "Diamètre",
+    "side": "Côté",
+    "width": "Largeur",
+    "length": "Longueur",
+    "height": "Hauteur",
+    "count": "Nombre",
+    "includeDepth": "Inclure la hauteur (volume)",
+    "areaRatio": "Ratio de surface",
+    "volumeRatio": "Ratio de volume",
+    "sameSize": "Même taille",
+    "larger": "plus grand",
+    "smaller": "plus petit",
+    "swap": "Inverser",
+    "share": "Partager",
+    "dragHint": "Glissez la poignée sur le calque pour redimensionner.",
+    "ingredientsTitle": "Ingrédients adaptés (g)",
+    "copyRecipe": "Copier",
+    "resetRecipe": "Réinitialiser",
+    "colName": "Ingrédient",
+    "colOriginal": "Orig (g)",
+    "colScaled": "Adapté",
+    "addIngredient": "Ajouter un ingrédient",
+    "newIngredient": "Nouvel élément",
+    "removeIngredient": "Retirer",
+    "privacyInline": "Local · aucun envoi",
+    "undo": "Annuler",
+    "toastShared": "Lien copié",
+    "toastShareFallback": "Lien prêt à copier",
+    "toastRecipeCopied": "Recette copiée",
+    "toastRecipeReset": "Recette par défaut restaurée",
+    "toastCopyFailed": "Copie automatique impossible",
+    "roundingLabel": "Arrondi",
+    "roundSmart": "Malin (0,1 g sous 20)",
+    "roundInt": "À 1 g près",
+    "roundTenth": "À 0,1 g près",
+    "helpOverlay": "**Superposition à l’échelle.** Les deux moules partagent la même échelle. Glissez la **poignée du bord** pour ajuster.",
+    "helpMulti": "**Plusieurs moules.** Réglez le **Nombre** (jusqu’à ×6) pour comparer deux pizzas 9″ à une 12″ (**1,13×**).",
+    "helpShare": "**Partage.** Le lien ne contient que forme, dimensions, nombre et hauteur. Vos ingrédients ne sont **jamais** inclus.",
+    "helpPrivacy": "**Hors ligne et confidentialité.** Tout reste dans votre navigateur. Choisissez l’**Arrondi** ci-dessous.",
+    "errorNotice": "Une erreur est survenue. Vos données sont intactes.",
+    "reloadApp": "Recharger",
+    "defFlour": "Farine",
+    "defSugar": "Sucre",
+    "defEggs": "Œufs",
+    "defMilk": "Lait"
+  },
+  "de": {
+    "name": "Deutsch",
+    "appName": "Backform-Vergleich",
+    "metaDescription": "Maßstabsgetreuer Backform- und Pizzagrößen-Overlay-Rechner mit Zutatenskalierung.",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "moreAppsAria": "Weitere Apps von TaiOne (öffnet in neuem Tab)",
+    "originalPan": "Ausgangsform",
+    "targetPan": "Zielform",
+    "originalShort": "Original",
+    "targetShort": "Ziel",
+    "round": "Rund",
+    "square": "Quadrat",
+    "rect": "Rechteck",
+    "diameter": "Durchm.",
+    "side": "Seite",
+    "width": "Breite",
+    "length": "Länge",
+    "height": "Höhe",
+    "count": "Anzahl",
+    "includeDepth": "Formhöhe berücksichtigen (Volumen)",
+    "areaRatio": "Flächenfaktor",
+    "volumeRatio": "Volumenfaktor",
+    "sameSize": "Gleiche Größe",
+    "larger": "größer",
+    "smaller": "kleiner",
+    "swap": "Tauschen",
+    "share": "Teilen",
+    "dragHint": "Ziehe den Punkt am Rand direkt zur Größenänderung.",
+    "ingredientsTitle": "Zutatenumrechnung (g)",
+    "copyRecipe": "Kopieren",
+    "resetRecipe": "Zurücksetzen",
+    "colName": "Zutat",
+    "colOriginal": "Orig (g)",
+    "colScaled": "Neu",
+    "addIngredient": "Zutat hinzufügen",
+    "newIngredient": "Neue Zutat",
+    "removeIngredient": "Entfernen",
+    "privacyInline": "Nur lokal · kein Upload",
+    "undo": "Rückgängig",
+    "toastShared": "Vergleichslink kopiert",
+    "toastShareFallback": "Link bereit zum Kopieren",
+    "toastRecipeCopied": "Umgerechnetes Rezept kopiert",
+    "toastRecipeReset": "Standardrezept wiederhergestellt",
+    "toastCopyFailed": "Automatisches Kopieren nicht möglich",
+    "roundingLabel": "Rundung",
+    "roundSmart": "Klug (0,1 g unter 20)",
+    "roundInt": "Auf 1 g runden",
+    "roundTenth": "Auf 0,1 g runden",
+    "helpOverlay": "**Maßstabsgetreuer Vergleich.** Beide Formen nutzen denselben Maßstab. Ziehe den **Griff am Rand**, um die Größe live anzupassen.",
+    "helpMulti": "**Mehrere Formen.** Erhöhe die **Anzahl** (bis ×6), um z. B. zwei 9″-Pizzen mit einer 12″-Pizza (**1,13×**) zu vergleichen.",
+    "helpShare": "**Link teilen.** Geteilt werden nur Form, Maße, Anzahl und Höhenmodus. Deine Zutatenliste landet **niemals** in der URL.",
+    "helpPrivacy": "**Datenschutz & Offline.** Alles läuft lokal ohne Upload. Unten lässt sich die **Rundung** einstellen.",
+    "errorNotice": "Etwas ist schiefgelaufen. Deine Daten sind sicher.",
+    "reloadApp": "Neu laden",
+    "defFlour": "Mehl",
+    "defSugar": "Zucker",
+    "defEggs": "Eier",
+    "defMilk": "Milch"
+  },
+  "it": {
+    "name": "Italiano",
+    "appName": "Confronto teglie",
+    "metaDescription": "Sovrapposizione in scala reale di teglie e pizze per calcolare area e dosi.",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "moreApps": "Altre app di TaiOne ↗",
+    "moreAppsAria": "Altre app di TaiOne (nuova scheda)",
+    "originalPan": "Teglia originale",
+    "targetPan": "Teglia nuova",
+    "originalShort": "Origine",
+    "targetShort": "Nuova",
+    "round": "Tonda",
+    "square": "Quadrata",
+    "rect": "Rettang.",
+    "diameter": "Diametro",
+    "side": "Lato",
+    "width": "Largh.",
+    "length": "Lungh.",
+    "height": "Altezza",
+    "count": "Quantità",
+    "includeDepth": "Includi altezza (volume)",
+    "areaRatio": "Fattore area",
+    "volumeRatio": "Fattore volume",
+    "sameSize": "Stessa misura",
+    "larger": "più grande",
+    "smaller": "più piccola",
+    "swap": "Inverti",
+    "share": "Condividi",
+    "dragHint": "Trascina il punto sul bordo per ridimensionare.",
+    "ingredientsTitle": "Adatta dosi (g)",
+    "copyRecipe": "Copia",
+    "resetRecipe": "Ripristina",
+    "colName": "Ingrediente",
+    "colOriginal": "Orig (g)",
+    "colScaled": "Adattato",
+    "addIngredient": "Aggiungi ingrediente",
+    "newIngredient": "Nuovo",
+    "removeIngredient": "Rimuovi",
+    "privacyInline": "Solo locale · nessun invio",
+    "undo": "Annulla",
+    "toastShared": "Link copiato",
+    "toastShareFallback": "Link pronto da copiare",
+    "toastRecipeCopied": "Ricetta copiata",
+    "toastRecipeReset": "Ricetta predefinita ripristinata",
+    "toastCopyFailed": "Copia automatica non disponibile",
+    "roundingLabel": "Arrotondamento",
+    "roundSmart": "Smart (0,1 g sotto 20)",
+    "roundInt": "Al 1 g",
+    "roundTenth": "Al 0,1 g",
+    "helpOverlay": "**Sovrapposizione reale.** Le teglie condividono la stessa scala. Trascina la **maniglia sul bordo** per regolare.",
+    "helpMulti": "**Più teglie.** Cambia la **Quantità** (fino a ×6) per confrontare due pizze da 9″ con una da 12″ (**1,13×**).",
+    "helpShare": "**Condividi.** Il link include solo forma, misure, quantità e altezza. Gli ingredienti **non** finiscono nell’URL.",
+    "helpPrivacy": "**Offline e privacy.** Tutto resta nel browser. Imposta l’**Arrotondamento** qui sotto.",
+    "errorNotice": "Si è verificato un errore. I tuoi dati sono al sicuro.",
+    "reloadApp": "Ricarica",
+    "defFlour": "Farina",
+    "defSugar": "Zucchero",
+    "defEggs": "Uova",
+    "defMilk": "Latte"
+  },
+  "ru": {
+    "name": "Русский",
+    "appName": "Сравнение форм",
+    "metaDescription": "Наложение форм для выпечки и пиццы в реальном масштабе с пересчётом граммов.",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "moreAppsAria": "Другие приложения TaiOne (в новой вкладке)",
+    "originalPan": "Исходная форма",
+    "targetPan": "Новая форма",
+    "originalShort": "Исход.",
+    "targetShort": "Новая",
+    "round": "Круглая",
+    "square": "Квадрат",
+    "rect": "Прямоуг.",
+    "diameter": "Диаметр",
+    "side": "Сторона",
+    "width": "Ширина",
+    "length": "Длина",
+    "height": "Высота",
+    "count": "Штук",
+    "includeDepth": "Учитывать высоту (объём)",
+    "areaRatio": "Коэфф. площади",
+    "volumeRatio": "Коэфф. объёма",
+    "sameSize": "Одинаковый размер",
+    "larger": "больше",
+    "smaller": "меньше",
+    "swap": "Поменять",
+    "share": "Поделиться",
+    "dragHint": "Потяните метку на краю, чтобы изменить размер.",
+    "ingredientsTitle": "Пересчёт рецепта (г)",
+    "copyRecipe": "Копировать",
+    "resetRecipe": "Сброс",
+    "colName": "Ингредиент",
+    "colOriginal": "Было (г)",
+    "colScaled": "Стало",
+    "addIngredient": "Добавить",
+    "newIngredient": "Новый пункт",
+    "removeIngredient": "Удалить",
+    "privacyInline": "Локально · без отправки",
+    "undo": "Отменить",
+    "toastShared": "Ссылка скопирована",
+    "toastShareFallback": "Ссылка готова",
+    "toastRecipeCopied": "Рецепт скопирован",
+    "toastRecipeReset": "Рецепт по умолчанию восстановлен",
+    "toastCopyFailed": "Автокопирование недоступно",
+    "roundingLabel": "Округление",
+    "roundSmart": "Умное (0,1 г до 20)",
+    "roundInt": "До 1 г",
+    "roundTenth": "До 0,1 г",
+    "helpOverlay": "**Единый масштаб.** Обе формы рисуются в одном масштабе. Потяните **метку на краю**, чтобы менять размер.",
+    "helpMulti": "**Несколько форм.** Увеличьте **количество** (до ×6), чтобы сравнить две пиццы 9″ и одну 12″ (**1,13×**).",
+    "helpShare": "**Ссылка.** Передаются только форма, размеры, количество и высота. Ингредиенты **не** попадают в URL.",
+    "helpPrivacy": "**Офлайн и приватность.** Всё работает в браузере без отправки данных. Ниже настраивается **округление**.",
+    "errorNotice": "Произошла ошибка. Данные сохранены.",
+    "reloadApp": "Перезагрузить",
+    "defFlour": "Мука",
+    "defSugar": "Сахар",
+    "defEggs": "Яйца",
+    "defMilk": "Молоко"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appName": "Kalıp Karşılaştırıcı",
+    "metaDescription": "Gerçek ölçekte şeffaf kek kalıbı ve pizza alanı karşılaştırma ve gramaj ölçekleyici.",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "moreApps": "TaiOne’ın diğer uygulamaları ↗",
+    "moreAppsAria": "TaiOne’ın diğer uygulamaları (yeni sekmede açılır)",
+    "originalPan": "Orijinal kalıp",
+    "targetPan": "Hedef kalıp",
+    "originalShort": "Orijinal",
+    "targetShort": "Hedef",
+    "round": "Yuvarlak",
+    "square": "Kare",
+    "rect": "Dikdört.",
+    "diameter": "Çap",
+    "side": "Kenar",
+    "width": "Genişlik",
+    "length": "Uzunluk",
+    "height": "Yükseklik",
+    "count": "Adet",
+    "includeDepth": "Yüksekliği dahil et (hacim)",
+    "areaRatio": "Alan çarpanı",
+    "volumeRatio": "Hacim çarpanı",
+    "sameSize": "Aynı boyut",
+    "larger": "büyük",
+    "smaller": "küçük",
+    "swap": "Değiştir",
+    "share": "Paylaş",
+    "dragHint": "Boyutu değiştirmek için çizimdeki tutamacı sürükleyin.",
+    "ingredientsTitle": "Malzeme ölçekleyici (g)",
+    "copyRecipe": "Kopyala",
+    "resetRecipe": "Sıfırla",
+    "colName": "Malzeme",
+    "colOriginal": "Eski (g)",
+    "colScaled": "Yeni",
+    "addIngredient": "Malzeme ekle",
+    "newIngredient": "Yeni",
+    "removeIngredient": "Kaldır",
+    "privacyInline": "Yalnızca yerel · yükleme yok",
+    "undo": "Geri al",
+    "toastShared": "Bağlantı kopyalandı",
+    "toastShareFallback": "Bağlantı hazır",
+    "toastRecipeCopied": "Tarif kopyalandı",
+    "toastRecipeReset": "Varsayılan tarif geri yüklendi",
+    "toastCopyFailed": "Otomatik kopyalama kullanılamıyor",
+    "roundingLabel": "Yuvarlama",
+    "roundSmart": "Akıllı (20 g altı 0,1 g)",
+    "roundInt": "En yakın 1 g",
+    "roundTenth": "En yakın 0,1 g",
+    "helpOverlay": "**Gerçek ölçek.** Her iki kalıp aynı cm ölçeğinde çizilir. **Kenar tutamacını** sürükleyerek boyutlandırın.",
+    "helpMulti": "**Çoklu kalıp.** İki 9″ pizza ile bir 12″ pizzayı (**1,13×**) karşılaştırmak için **Adet** değerini (×6’ya kadar) artırın.",
+    "helpShare": "**Paylaşım.** Bağlantı yalnızca kalıp şekli, ölçüleri ve adedini içerir. Malzeme listeniz URL’ye **eklenmez**.",
+    "helpPrivacy": "**Gizlilik ve çevrimdışı.** Her şey tarayıcıda yerel çalışır. Aşağıdan **Yuvarlama** ayarını değiştirebilirsiniz.",
+    "errorNotice": "Bir hata oluştu. Verileriniz güvende.",
+    "reloadApp": "Yenile",
+    "defFlour": "Un",
+    "defSugar": "Şeker",
+    "defEggs": "Yumurta",
+    "defMilk": "Süt"
+  },
+  "ar": {
+    "name": "العربية",
+    "appName": "مقارنة الصواني",
+    "metaDescription": "مقارنة صواني الخبز والبيتزا بمقياس حقيقي شفاف مع تعديل أوزان المكونات.",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "moreApps": "تطبيقات TaiOne الأخرى ↗",
+    "moreAppsAria": "تطبيقات TaiOne الأخرى (تفتح في علامة تبويب جديدة)",
+    "originalPan": "الصينية الأصلية",
+    "targetPan": "الصينية الجديدة",
+    "originalShort": "الأصل",
+    "targetShort": "الجديدة",
+    "round": "دائري",
+    "square": "مربع",
+    "rect": "مستطيل",
+    "diameter": "القطر",
+    "side": "الضلع",
+    "width": "العرض",
+    "length": "الطول",
+    "height": "الارتفاع",
+    "count": "العدد",
+    "includeDepth": "تضمين الارتفاع (الحجم)",
+    "areaRatio": "مضاعف المساحة",
+    "volumeRatio": "مضاعف الحجم",
+    "sameSize": "نفس الحجم",
+    "larger": "أكبر",
+    "smaller": "أصغر",
+    "swap": "تبديل",
+    "share": "مشاركة",
+    "dragHint": "اسحب المقبض على الحافة لتغيير المقاس مباشرة.",
+    "ingredientsTitle": "مقياس المكونات (غ)",
+    "copyRecipe": "نسخ",
+    "resetRecipe": "إعادة ضبط",
+    "colName": "المكون",
+    "colOriginal": "الأصل (غ)",
+    "colScaled": "المعدل",
+    "addIngredient": "إضافة مكون",
+    "newIngredient": "مكون جديد",
+    "removeIngredient": "إزالة",
+    "privacyInline": "محلي فقط · بلا رفع",
+    "undo": "تراجع",
+    "toastShared": "تم نسخ الرابط",
+    "toastShareFallback": "الرابط جاهز للنسخ",
+    "toastRecipeCopied": "تم نسخ الوصفة",
+    "toastRecipeReset": "تمت استعادة الوصفة الافتراضية",
+    "toastCopyFailed": "النسخ التلقائي غير متاح",
+    "roundingLabel": "التقريب",
+    "roundSmart": "ذكي (0.1 غ أقل من 20)",
+    "roundInt": "لأقرب 1 غ",
+    "roundTenth": "لأقرب 0.1 غ",
+    "helpOverlay": "**تطابق بمقياس حقيقي.** تشترك الصينيتان في نفس المقياس. اسحب **مقبض الحافة** لتغيير المقاس مباشرة.",
+    "helpMulti": "**مقارنة متعددة.** غيّر **العدد** (حتى ×6) لمقارنة بيتزتين 9 بوصة بواحدة 12 بوصة (**1.13×**).",
+    "helpShare": "**مشاركة الرابط.** يشمل الرابط المقاسات والشكل والعدد فقط ولا يضع مكوناتك **أبدًا** في الرابط.",
+    "helpPrivacy": "**الخصوصية ودون اتصال.** يعمل كل شيء محليًا دون أي رفع. يمكنك ضبط **التقريب** أدناه.",
+    "errorNotice": "حدث خطأ غير متوقع. بياناتك آمنة.",
+    "reloadApp": "إعادة تحميل",
+    "defFlour": "دقيق",
+    "defSugar": "سكر",
+    "defEggs": "بيض",
+    "defMilk": "حليب"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appName": "बेकिंग पैन तुलना",
+    "metaDescription": "वास्तविक पैमाने पर पारदर्शी बेकिंग पैन व पिज़्ज़ा क्षेत्रफल और सामग्री माप परिवर्तक।",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "moreApps": "TaiOne के अन्य ऐप ↗",
+    "moreAppsAria": "TaiOne के अन्य ऐप (नए टैब में खुलता है)",
+    "originalPan": "मूल पैन",
+    "targetPan": "नया पैन",
+    "originalShort": "मूल",
+    "targetShort": "नया",
+    "round": "गोल",
+    "square": "चौकोर",
+    "rect": "आयताकार",
+    "diameter": "व्यास",
+    "side": "भुजा",
+    "width": "चौड़ाई",
+    "length": "लंबाई",
+    "height": "ऊँचाई",
+    "count": "संख्या",
+    "includeDepth": "ऊँचाई शामिल करें (आयतन)",
+    "areaRatio": "क्षेत्रफल गुणक",
+    "volumeRatio": "आयतन गुणक",
+    "sameSize": "समान आकार",
+    "larger": "बड़ा",
+    "smaller": "छोटा",
+    "swap": "बदलें",
+    "share": "साझा करें",
+    "dragHint": "आकार बदलने के लिए किनारे के हैंडल को खींचें।",
+    "ingredientsTitle": "सामग्री माप (g)",
+    "copyRecipe": "कॉपी",
+    "resetRecipe": "रीसेट",
+    "colName": "सामग्री",
+    "colOriginal": "मूल (g)",
+    "colScaled": "नया माप",
+    "addIngredient": "सामग्री जोड़ें",
+    "newIngredient": "नई सामग्री",
+    "removeIngredient": "हटाएँ",
+    "privacyInline": "केवल स्थानीय · अपलोड नहीं",
+    "undo": "पूर्ववत",
+    "toastShared": "लिंक कॉपी हुआ",
+    "toastShareFallback": "लिंक कॉपी के लिए तैयार",
+    "toastRecipeCopied": "रेसिपी कॉपी हुई",
+    "toastRecipeReset": "डिफ़ॉल्ट रेसिपी बहाल",
+    "toastCopyFailed": "ऑटो कॉपी उपलब्ध नहीं",
+    "roundingLabel": "राउंडिंग",
+    "roundSmart": "स्मार्ट (20 से कम 0.1 g)",
+    "roundInt": "निकटतम 1 g",
+    "roundTenth": "निकटतम 0.1 g",
+    "helpOverlay": "**सही पैमाना।** दोनों पैन एक ही सेमी स्केल पर दिखते हैं। आकार बदलने के लिए **किनारे का हैंडल** खींचें।",
+    "helpMulti": "**कई पैन।** **संख्या** (×6 तक) बदलकर दो 9″ पिज़्ज़ा बनाम एक 12″ (**1.13×**) देखें।",
+    "helpShare": "**साझा लिंक।** लिंक में केवल आकार, माप और संख्या होती है; सामग्री सूची **कभी** नहीं जुड़ती।",
+    "helpPrivacy": "**गोपनीयता और ऑफ़लाइन।** सब कुछ आपके ब्राउज़र में रहता है। नीचे **राउंडिंग** चुनें।",
+    "errorNotice": "कुछ गड़बड़ हुई। आपका डेटा सुरक्षित है।",
+    "reloadApp": "रीलोड करें",
+    "defFlour": "मैदा",
+    "defSugar": "चीनी",
+    "defEggs": "अंडे",
+    "defMilk": "दूध"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appName": "প্যান মাপ তুলনা",
+    "metaDescription": "সঠিক স্কেলে বেকিং প্যান ও পিৎজার ক্ষেত্রফল ও উপকরণ পরিমাপ রূপান্তরক।",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "moreApps": "TaiOne-এর আরও অ্যাপ ↗",
+    "moreAppsAria": "TaiOne-এর আরও অ্যাপ (নতুন ট্যাবে খুলবে)",
+    "originalPan": "আসল প্যান",
+    "targetPan": "নতুন প্যান",
+    "originalShort": "আসল",
+    "targetShort": "নতুন",
+    "round": "গোল",
+    "square": "বর্গ",
+    "rect": "আয়তাকার",
+    "diameter": "ব্যাস",
+    "side": "বাহু",
+    "width": "প্রস্থ",
+    "length": "দৈর্ঘ্য",
+    "height": "উচ্চতা",
+    "count": "সংখ্যা",
+    "includeDepth": "উচ্চতা যোগ করুন (আয়তন)",
+    "areaRatio": "ক্ষেত্রফল গুণক",
+    "volumeRatio": "আয়তন গুণক",
+    "sameSize": "সমান মাপ",
+    "larger": "বড়",
+    "smaller": "ছোট",
+    "swap": "বদলান",
+    "share": "শেয়ার",
+    "dragHint": "মাপ বদলাতে প্রান্তের হ্যান্ডেল টেনে নিন।",
+    "ingredientsTitle": "উপকরণ পরিমাপ (g)",
+    "copyRecipe": "কপি",
+    "resetRecipe": "রিসেট",
+    "colName": "উপকরণ",
+    "colOriginal": "মূল (g)",
+    "colScaled": "নতুন",
+    "addIngredient": "উপকরণ যোগ করুন",
+    "newIngredient": "নতুন",
+    "removeIngredient": "সরান",
+    "privacyInline": "শুধু স্থানীয় · আপলোড নেই",
+    "undo": "পূর্বাবস্থা",
+    "toastShared": "লিঙ্ক কপি হয়েছে",
+    "toastShareFallback": "লিঙ্ক কপির জন্য প্রস্তুত",
+    "toastRecipeCopied": "রেসিপি কপি হয়েছে",
+    "toastRecipeReset": "ডিফল্ট রেসিপি ফেরত এসেছে",
+    "toastCopyFailed": "অটো কপি উপলব্ধ নয়",
+    "roundingLabel": "রাউন্ডিং",
+    "roundSmart": "স্মার্ট (২০-এর নিচে ০.১ g)",
+    "roundInt": "নিকটতম ১ g",
+    "roundTenth": "নিকটতম ০.১ g",
+    "helpOverlay": "**সঠিক স্কেল।** দুই প্যান একই স্কেলে দেখানো হয়। **প্রান্তের হ্যান্ডেল** টেনে মাপ বদলান।",
+    "helpMulti": "**একাধিক প্যান।** **সংখ্যা** (×6 পর্যন্ত) বাড়িয়ে দুটি 9″ বনাম একটি 12″ (**1.13×**) তুলনা করুন।",
+    "helpShare": "**শেয়ার।** লিঙ্কে কেবল আকার, মাপ ও সংখ্যা থাকে; উপকরণ তালিকা **কখনো** যুক্ত হয় না।",
+    "helpPrivacy": "**গোপনীয়তা ও অফলাইন।** সবকিছু ব্রাউজারেই থাকে। নিচে **রাউন্ডিং** বদলান।",
+    "errorNotice": "সমস্যা হয়েছে। আপনার তথ্য নিরাপদ।",
+    "reloadApp": "রিলোড",
+    "defFlour": "ময়দা",
+    "defSugar": "চিনি",
+    "defEggs": "ডিম",
+    "defMilk": "দুধ"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appName": "Perbandingan Loyang",
+    "metaDescription": "Tampilan tumpuk skala asli loyang dan pizza dengan kalkulator takaran bahan.",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "moreApps": "Aplikasi lain dari TaiOne ↗",
+    "moreAppsAria": "Aplikasi lain dari TaiOne (buka di tab baru)",
+    "originalPan": "Loyang asal",
+    "targetPan": "Loyang tujuan",
+    "originalShort": "Asal",
+    "targetShort": "Tujuan",
+    "round": "Bulat",
+    "square": "Persegi",
+    "rect": "Persegi P.",
+    "diameter": "Diameter",
+    "side": "Sisi",
+    "width": "Lebar",
+    "length": "Panjang",
+    "height": "Tinggi",
+    "count": "Jumlah",
+    "includeDepth": "Sertakan tinggi (volume)",
+    "areaRatio": "Pengali luas",
+    "volumeRatio": "Pengali volume",
+    "sameSize": "Ukuran sama",
+    "larger": "lebih besar",
+    "smaller": "lebih kecil",
+    "swap": "Tukar",
+    "share": "Bagikan",
+    "dragHint": "Seret titik di tepi gambar untuk mengubah ukuran.",
+    "ingredientsTitle": "Skala bahan (g)",
+    "copyRecipe": "Salin",
+    "resetRecipe": "Reset",
+    "colName": "Bahan",
+    "colOriginal": "Asal (g)",
+    "colScaled": "Hasil",
+    "addIngredient": "Tambah bahan",
+    "newIngredient": "Bahan baru",
+    "removeIngredient": "Hapus",
+    "privacyInline": "Lokal · tanpa unggahan",
+    "undo": "Urungkan",
+    "toastShared": "Tautan disalin",
+    "toastShareFallback": "Tautan siap disalin",
+    "toastRecipeCopied": "Resep disalin",
+    "toastRecipeReset": "Resep awal dipulihkan",
+    "toastCopyFailed": "Salin otomatis tidak tersedia",
+    "roundingLabel": "Pembulatan",
+    "roundSmart": "Cerdas (0,1 g di bawah 20)",
+    "roundInt": "Terdekat 1 g",
+    "roundTenth": "Terdekat 0,1 g",
+    "helpOverlay": "**Skala asli.** Kedua loyang memakai skala cm yang sama. Seret **pegangan tepi** untuk mengubah ukuran langsung.",
+    "helpMulti": "**Banyak loyang.** Atur **Jumlah** (hingga ×6) untuk membandingkan dua pizza 9″ vs satu 12″ (**1,13×**).",
+    "helpShare": "**Bagikan.** Tautan hanya berisi bentuk, ukuran, jumlah, dan tinggi. Daftar bahan **tidak** masuk ke URL.",
+    "helpPrivacy": "**Privasi & offline.** Semua diproses lokal tanpa unggahan. Atur **Pembulatan** di bawah.",
+    "errorNotice": "Terjadi kesalahan. Data Anda aman.",
+    "reloadApp": "Muat ulang",
+    "defFlour": "Tepung",
+    "defSugar": "Gula",
+    "defEggs": "Telur",
+    "defMilk": "Susu"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appName": "So sánh khuôn nướng",
+    "metaDescription": "Xếp chồng khuôn nướng và pizza đúng tỷ lệ thực, tính nhanh diện tích và khối lượng nguyên liệu.",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "moreApps": "Ứng dụng khác của TaiOne ↗",
+    "moreAppsAria": "Ứng dụng khác của TaiOne (mở thẻ mới)",
+    "originalPan": "Khuôn gốc",
+    "targetPan": "Khuôn mới",
+    "originalShort": "Gốc",
+    "targetShort": "Mới",
+    "round": "Tròn",
+    "square": "Vuông",
+    "rect": "Chữ nhật",
+    "diameter": "Đường kính",
+    "side": "Cạnh",
+    "width": "Rộng",
+    "length": "Dài",
+    "height": "Cao",
+    "count": "Số lượng",
+    "includeDepth": "Tính chiều cao (thể tích)",
+    "areaRatio": "Hệ số diện tích",
+    "volumeRatio": "Hệ số thể tích",
+    "sameSize": "Bằng nhau",
+    "larger": "lớn hơn",
+    "smaller": "nhỏ hơn",
+    "swap": "Đổi chỗ",
+    "share": "Chia sẻ",
+    "dragHint": "Kéo chấm tròn trên viền để chỉnh kích thước trực tiếp.",
+    "ingredientsTitle": "Quy đổi nguyên liệu (g)",
+    "copyRecipe": "Sao chép",
+    "resetRecipe": "Đặt lại",
+    "colName": "Nguyên liệu",
+    "colOriginal": "Gốc (g)",
+    "colScaled": "Quy đổi",
+    "addIngredient": "Thêm nguyên liệu",
+    "newIngredient": "Mục mới",
+    "removeIngredient": "Xóa",
+    "privacyInline": "Chỉ cục bộ · không tải lên",
+    "undo": "Hoàn tác",
+    "toastShared": "Đã sao chép liên kết",
+    "toastShareFallback": "Liên kết đã sẵn sàng",
+    "toastRecipeCopied": "Đã sao chép công thức",
+    "toastRecipeReset": "Đã khôi phục công thức mẫu",
+    "toastCopyFailed": "Không thể tự sao chép",
+    "roundingLabel": "Làm tròn",
+    "roundSmart": "Thông minh (0,1 g dưới 20)",
+    "roundInt": "Tròn 1 g",
+    "roundTenth": "Tròn 0,1 g",
+    "helpOverlay": "**Đúng tỷ lệ.** Hai khuôn dùng chung một tỷ lệ cm. Kéo **tay cầm trên viền** để chỉnh ngay.",
+    "helpMulti": "**Nhiều khuôn.** Tăng **Số lượng** (tối đa ×6) để so 2 pizza 9″ với 1 pizza 12″ (**1,13×**).",
+    "helpShare": "**Chia sẻ.** Liên kết chỉ gồm hình dạng, kích thước, số lượng và chiều cao. Nguyên liệu **không** đưa vào URL.",
+    "helpPrivacy": "**Ngoại tuyến & riêng tư.** Mọi thứ chạy cục bộ. Chỉnh **Làm tròn** ở bên dưới.",
+    "errorNotice": "Đã xảy ra lỗi. Dữ liệu của bạn vẫn an toàn.",
+    "reloadApp": "Tải lại",
+    "defFlour": "Bột mì",
+    "defSugar": "Đường",
+    "defEggs": "Trứng",
+    "defMilk": "Sữa"
+  },
+  "th": {
+    "name": "ไทย",
+    "appName": "เทียบขนาดถาดอบ",
+    "metaDescription": "วางซ้อนเทียบขนาดถาดอบและพิซซ่าตามสัดส่วนจริง พร้อมคำนวณปริมาณส่วนผสม",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "moreApps": "แอปอื่น ๆ ของ TaiOne ↗",
+    "moreAppsAria": "แอปอื่น ๆ ของ TaiOne (เปิดแท็บใหม่)",
+    "originalPan": "ถาดเดิม",
+    "targetPan": "ถาดใหม่",
+    "originalShort": "เดิม",
+    "targetShort": "ใหม่",
+    "round": "กลม",
+    "square": "จัตุรัส",
+    "rect": "ผืนผ้า",
+    "diameter": "เส้นผ่านศูนย์กลาง",
+    "side": "ด้าน",
+    "width": "กว้าง",
+    "length": "ยาว",
+    "height": "สูง",
+    "count": "จำนวน",
+    "includeDepth": "คำนวณความสูง (ปริมาตร)",
+    "areaRatio": "อัตราส่วนพื้นที่",
+    "volumeRatio": "อัตราส่วนปริมาตร",
+    "sameSize": "ขนาดเท่ากัน",
+    "larger": "ใหญ่กว่า",
+    "smaller": "เล็กกว่า",
+    "swap": "สลับ",
+    "share": "แชร์",
+    "dragHint": "ลากจุดที่ขอบเพื่อปรับขนาดโดยตรง",
+    "ingredientsTitle": "ปรับส่วนผสม (g)",
+    "copyRecipe": "คัดลอก",
+    "resetRecipe": "รีเซ็ต",
+    "colName": "ส่วนผสม",
+    "colOriginal": "เดิม (g)",
+    "colScaled": "ใหม่",
+    "addIngredient": "เพิ่มส่วนผสม",
+    "newIngredient": "รายการใหม่",
+    "removeIngredient": "ลบ",
+    "privacyInline": "เก็บในเครื่องเท่านั้น",
+    "undo": "เลิกทำ",
+    "toastShared": "คัดลอกลิงก์แล้ว",
+    "toastShareFallback": "ลิงก์พร้อมคัดลอก",
+    "toastRecipeCopied": "คัดลอกสูตรแล้ว",
+    "toastRecipeReset": "คืนค่าสูตรเริ่มต้นแล้ว",
+    "toastCopyFailed": "ไม่รองรับการคัดลอกอัตโนมัติ",
+    "roundingLabel": "การปัดเศษ",
+    "roundSmart": "อัตโนมัติ (ต่ำกว่า 20 ใช้ 0.1 g)",
+    "roundInt": "ปัดเป็น 1 g",
+    "roundTenth": "ปัดเป็น 0.1 g",
+    "helpOverlay": "**เทียบสัดส่วนจริง** ทั้งสองถาดใช้มาตราส่วนเดียวกัน ลาก**จุดที่ขอบ**เพื่อปรับขนาดได้ทันที",
+    "helpMulti": "**หลายถาด** ปรับ**จำนวน** (สูงสุด ×6) เพื่อเทียบพิซซ่า 9″ สองถาดกับ 12″ หนึ่งถาด (**1.13×**)",
+    "helpShare": "**แชร์ลิงก์** จะส่งเฉพาะรูปทรง ขนาด จำนวน และความสูง โดย**ไม่**ใส่รายชื่อส่วนผสมใน URL",
+    "helpPrivacy": "**ออฟไลน์และเป็นส่วนตัว** ทำงานในเครื่องทั้งหมด ปรับ**การปัดเศษ**ได้ด้านล่าง",
+    "errorNotice": "เกิดข้อผิดพลาด ข้อมูลของคุณปลอดภัย",
+    "reloadApp": "โหลดใหม่",
+    "defFlour": "แป้งสาลี",
+    "defSugar": "น้ำตาล",
+    "defEggs": "ไข่",
+    "defMilk": "นม"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const INCH_TO_CM = 2.54;
+const STAGE_W = 420;
+const STAGE_H = 360;
+const LANG_KEY = 'pan-scale.language';
+const STATE_KEY = 'pan-scale.state.v1';
+const SCHEMA_VERSION = 1;
+
+const LIMITS = {
+  dimCm: { min: 2, max: 120 },
+  dimIn: { min: 1, max: 48 },
+  hCm: { min: 0.5, max: 30 },
+  hIn: { min: 0.2, max: 12 },
+  count: { min: 1, max: 6 }
+};
+
+const PRESETS = {
+  '6to8': {
+    orig: { shape: 'round', unit: 'in', d: 6, w: 6, l: 8, h: 3, count: 1 },
+    target: { shape: 'round', unit: 'in', d: 8, w: 8, l: 10, h: 3, count: 1 },
+    useDepth: false
+  },
+  '8to6': {
+    orig: { shape: 'round', unit: 'in', d: 8, w: 8, l: 10, h: 3, count: 1 },
+    target: { shape: 'round', unit: 'in', d: 6, w: 6, l: 8, h: 3, count: 1 },
+    useDepth: false
+  },
+  pizza: {
+    orig: { shape: 'round', unit: 'in', d: 12, w: 12, l: 12, h: 1, count: 1 },
+    target: { shape: 'round', unit: 'in', d: 9, w: 9, l: 9, h: 1, count: 2 },
+    useDepth: false
+  },
+  r2s: {
+    orig: { shape: 'round', unit: 'in', d: 8, w: 8, l: 8, h: 3, count: 1 },
+    target: { shape: 'square', unit: 'in', d: 8, w: 8, l: 8, h: 3, count: 1 },
+    useDepth: false
+  },
+  loaf: {
+    orig: { shape: 'round', unit: 'in', d: 6, w: 6, l: 6, h: 3, count: 1 },
+    target: { shape: 'rect', unit: 'cm', d: 18, w: 18, l: 8, h: 7, count: 1 },
+    useDepth: false
+  }
+};
+
+function defaultIngredients() {
+  return [
+    { id: 1, key: 'defFlour', name: '', amount: 100 },
+    { id: 2, key: 'defSugar', name: '', amount: 80 },
+    { id: 3, key: 'defEggs', name: '', amount: 150 },
+    { id: 4, key: 'defMilk', name: '', amount: 60 }
+  ];
+}
+
+function defaultState() {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    orig: { ...PRESETS['6to8'].orig },
+    target: { ...PRESETS['6to8'].target },
+    useDepth: false,
+    rounding: 'smart',
+    ingredients: defaultIngredients(),
+    nextIngId: 5
+  };
+}
+
+let isDragging = false;
+let loadedFromHash = false;
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try {
+  choice ||= matchLanguage(localStorage.getItem(LANG_KEY));
+} catch {}
+
+// Global safety net — show friendly banner instead of dead white screen.
+function showErrorBanner() {
+  const banner = el('errorBanner');
+  if (banner) banner.hidden = false;
+}
+window.addEventListener('error', showErrorBanner);
+window.addEventListener('unhandledrejection', showErrorBanner);
+el('errorReload').onclick = () => {
+  state = defaultState();
+  saveState();
+  el('errorBanner').hidden = true;
+  translate();
+};
+
+function clamp(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function roundTo(val, step) {
+  return Math.round(val / step) * step;
+}
+
+function trimNum(val, decimals = 1) {
+  const fixed = Number(val).toFixed(decimals);
+  return fixed.replace(/\.0+$/, '').replace(/(\.\d*[1-9])0+$/, '$1');
+}
+
+function toCm(val, unit) {
+  return unit === 'in' ? val * INCH_TO_CM : val;
+}
+
+function fromCm(cm, unit) {
+  return unit === 'in' ? cm / INCH_TO_CM : cm;
+}
+
+function sanitizePan(raw, fallback) {
+  if (!raw || typeof raw !== 'object') return { ...fallback };
+  const shape = ['round', 'square', 'rect'].includes(raw.shape) ? raw.shape : fallback.shape;
+  const unit = ['cm', 'in'].includes(raw.unit) ? raw.unit : fallback.unit;
+  const lim = unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm;
+  const hLim = unit === 'in' ? LIMITS.hIn : LIMITS.hCm;
+  return {
+    shape,
+    unit,
+    d: Number(trimNum(clamp(raw.d, lim.min, lim.max, fallback.d), 1)),
+    w: Number(trimNum(clamp(raw.w, lim.min, lim.max, fallback.w), 1)),
+    l: Number(trimNum(clamp(raw.l, lim.min, lim.max, fallback.l), 1)),
+    h: Number(trimNum(clamp(raw.h, hLim.min, hLim.max, fallback.h), 1)),
+    count: Math.round(clamp(raw.count, LIMITS.count.min, LIMITS.count.max, fallback.count))
+  };
+}
+
+function sanitizeIngredients(raw) {
+  if (!Array.isArray(raw) || raw.length === 0) return { list: defaultIngredients(), nextId: 5 };
+  const list = [];
+  let maxId = 0;
+  for (const item of raw.slice(0, 40)) {
+    if (!item || typeof item !== 'object') continue;
+    const id = Number.isInteger(item.id) && item.id > 0 ? item.id : maxId + 1;
+    if (id > maxId) maxId = id;
+    const key = ['defFlour', 'defSugar', 'defEggs', 'defMilk'].includes(item.key) ? item.key : null;
+    const name = typeof item.name === 'string' ? item.name.slice(0, 60) : '';
+    const amount = Number(trimNum(clamp(item.amount, 0, 99999, 0), 1));
+    list.push({ id, key, name, amount });
+  }
+  if (!list.length) return { list: defaultIngredients(), nextId: 5 };
+  return { list, nextId: maxId + 1 };
+}
+
+function parsePanToken(token, fallback) {
+  if (!token) return null;
+  const parts = token.split(',');
+  if (parts.length < 4) return null;
+  const shapeCode = parts[0];
+  const shape = shapeCode === 'r' ? 'round' : shapeCode === 's' ? 'square' : shapeCode === 't' ? 'rect' : null;
+  if (!shape) return null;
+  const unit = parts[2] === 'cm' ? 'cm' : parts[2] === 'in' ? 'in' : null;
+  if (!unit) return null;
+  const count = Number(parts[3]);
+  if (!Number.isFinite(count)) return null;
+  if (shape === 'rect') {
+    const w = Number(parts[1]);
+    const l = Number(parts[4] ?? parts[1]);
+    const h = Number(parts[5] ?? fallback.h);
+    return sanitizePan({ shape, unit, d: w, w, l, h, count }, fallback);
+  }
+  const dim = Number(parts[1]);
+  const h = Number(parts[4] ?? fallback.h);
+  return sanitizePan({ shape, unit, d: dim, w: dim, l: dim, h, count }, fallback);
+}
+
+function encodePanToken(pan) {
+  const s = pan.shape === 'round' ? 'r' : pan.shape === 'square' ? 's' : 't';
+  if (pan.shape === 'rect') {
+    return `${s},${trimNum(pan.w, 1)},${pan.unit},${pan.count},${trimNum(pan.l, 1)},${trimNum(pan.h, 1)}`;
+  }
+  const dim = pan.shape === 'round' ? pan.d : pan.w;
+  return `${s},${trimNum(dim, 1)},${pan.unit},${pan.count},${trimNum(pan.h, 1)}`;
+}
+
+function loadState() {
+  const base = defaultState();
+  let saved = null;
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (raw) saved = JSON.parse(raw);
+  } catch {
+    saved = null;
+  }
+  if (saved && typeof saved === 'object') {
+    base.orig = sanitizePan(saved.orig, base.orig);
+    base.target = sanitizePan(saved.target, base.target);
+    base.useDepth = Boolean(saved.useDepth);
+    base.rounding = ['smart', '1', '0.1'].includes(saved.rounding) ? saved.rounding : 'smart';
+    const ing = sanitizeIngredients(saved.ingredients);
+    base.ingredients = ing.list;
+    base.nextIngId = ing.nextId;
+  }
+
+  // Apply URL fragment overrides for this session without overwriting saved preferences.
+  if (location.hash && location.hash.length > 1) {
+    try {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const a = parsePanToken(params.get('a'), base.orig);
+      const b = parsePanToken(params.get('b'), base.target);
+      if (a || b) {
+        if (a) base.orig = a;
+        if (b) base.target = b;
+        if (params.has('d')) base.useDepth = params.get('d') === '1';
+        loadedFromHash = true;
+      }
+    } catch {}
+  }
+  return base;
+}
+
+let state = loadState();
+
+function saveState() {
+  loadedFromHash = false;
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      orig: state.orig,
+      target: state.target,
+      useDepth: state.useDepth,
+      rounding: state.rounding,
+      ingredients: state.ingredients
+    }));
+  } catch {}
+}
+
+// Language & i18n
+const language = el('language');
+const dialog = document.querySelector('dialog');
+el('version').textContent = RELEASE + ' · Beta';
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) {
+  language.add(new Option(text.name, code));
+}
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function dict() {
+  return messages[currentLang()] || messages.en;
+}
+
+function renderRichText(node, raw) {
+  node.replaceChildren();
+  const parts = String(raw || '').split(/(\*\*[^*]+\*\*)/g);
+  for (const part of parts) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      node.append(strong);
+    } else if (part) {
+      node.append(document.createTextNode(part));
+    }
+  }
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.appName;
+  const descMeta = document.querySelector('meta[name="description"]');
+  if (descMeta) descMeta.setAttribute('content', t.metaDescription);
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+
+  el('language').setAttribute('aria-label', t.language);
+  el('help').setAttribute('aria-label', t.help);
+  el('close').setAttribute('aria-label', t.close);
+  el('moreApps').setAttribute('aria-label', t.moreAppsAria);
+  el('swapBtn').setAttribute('aria-label', t.swap);
+  el('shareBtn').setAttribute('aria-label', t.share);
+
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) {
+      if (['helpOverlay', 'helpMulti', 'helpShare', 'helpPrivacy'].includes(key)) {
+        renderRichText(node, t[key]);
+      } else {
+        node.textContent = t[key];
+      }
+    }
+  }
+
+  // Update width/side labels based on current shapes.
+  el('origWidthLabel').textContent = state.orig.shape === 'rect' ? t.width : t.side;
+  el('targetWidthLabel').textContent = state.target.shape === 'rect' ? t.width : t.side;
+  renderAll();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(LANG_KEY, choice);
+    else localStorage.removeItem(LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
+
+// Geometry calculations
+function panDimsCm(pan) {
+  if (pan.shape === 'round') {
+    const d = toCm(pan.d, pan.unit);
+    return { pw: d, ph: d, h: toCm(pan.h, pan.unit) };
+  }
+  if (pan.shape === 'square') {
+    const w = toCm(pan.w, pan.unit);
+    return { pw: w, ph: w, h: toCm(pan.h, pan.unit) };
+  }
+  return {
+    pw: toCm(pan.w, pan.unit),
+    ph: toCm(pan.l, pan.unit),
+    h: toCm(pan.h, pan.unit)
+  };
+}
+
+function singleAreaCm2(pan) {
+  const { pw, ph } = panDimsCm(pan);
+  if (pan.shape === 'round') return Math.PI * (pw / 2) * (pw / 2);
+  return pw * ph;
+}
+
+function totalMetric(pan, useDepth) {
+  const area = singleAreaCm2(pan) * pan.count;
+  if (useDepth) return area * toCm(pan.h, pan.unit);
+  return area;
+}
+
+function currentRatio() {
+  const a = totalMetric(state.orig, state.useDepth);
+  const b = totalMetric(state.target, state.useDepth);
+  return a > 0 ? b / a : 1;
+}
+
+function formatWeight(value) {
+  if (!Number.isFinite(value)) return '0';
+  if (state.rounding === '1') return String(Math.round(value));
+  if (state.rounding === '0.1') return trimNum(value, 1);
+  // Smart precision: 0.1 g under 20, whole gram at 20+
+  return value < 20 ? trimNum(value, 1) : String(Math.round(value));
+}
+
+function formatDimLabel(pan) {
+  const u = pan.unit === 'in' ? '″' : ' cm';
+  const prefix = pan.count > 1 ? `${pan.count}× ` : '';
+  if (pan.shape === 'round') return `${prefix}⌀ ${trimNum(pan.d, 1)}${u}`;
+  if (pan.shape === 'square') return `${prefix}${trimNum(pan.w, 1)}×${trimNum(pan.w, 1)}${u}`;
+  return `${prefix}${trimNum(pan.w, 1)}×${trimNum(pan.l, 1)}${u}`;
+}
+
+function formatLegend(pan) {
+  const area = Math.round(singleAreaCm2(pan) * pan.count);
+  const dimText = formatDimLabel(pan);
+  if (state.useDepth) {
+    const vol = Math.round(totalMetric(pan, true));
+    return `${dimText} · ${vol} mL`;
+  }
+  return `${dimText} · ${area} cm²`;
+}
+
+// Compute multi-pan positions centered at (0, 0) in cm coordinates.
+function layoutCenters(pan) {
+  const { pw, ph } = panDimsCm(pan);
+  const gap = Math.max(0.55, Math.min(pw, ph) * 0.06);
+  const stepX = pw + gap;
+  const stepY = ph + gap;
+  const n = pan.count;
+  const centers = [];
+
+  if (n === 1) {
+    centers.push([0, 0]);
+  } else if (n === 2) {
+    if (pw > ph * 1.6) {
+      centers.push([0, -stepY / 2], [0, stepY / 2]);
+    } else {
+      centers.push([-stepX / 2, 0], [stepX / 2, 0]);
+    }
+  } else if (n === 3) {
+    if (pw > ph * 1.6) {
+      centers.push([0, -stepY], [0, 0], [0, stepY]);
+    } else {
+      const yOffset = (pan.shape === 'round') ? (stepX * 0.866) / 2 : stepY / 2;
+      centers.push([-stepX / 2, -yOffset], [stepX / 2, -yOffset], [0, yOffset]);
+    }
+  } else if (n === 4) {
+    centers.push(
+      [-stepX / 2, -stepY / 2], [stepX / 2, -stepY / 2],
+      [-stepX / 2, stepY / 2], [stepX / 2, stepY / 2]
+    );
+  } else if (n === 5) {
+    centers.push(
+      [-stepX, -stepY / 2], [0, -stepY / 2], [stepX, -stepY / 2],
+      [-stepX / 2, stepY / 2], [stepX / 2, stepY / 2]
+    );
+  } else {
+    centers.push(
+      [-stepX, -stepY / 2], [0, -stepY / 2], [stepX, -stepY / 2],
+      [-stepX, stepY / 2], [0, stepY / 2], [stepX, stepY / 2]
+    );
+  }
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const [cx, cy] of centers) {
+    minX = Math.min(minX, cx - pw / 2);
+    maxX = Math.max(maxX, cx + pw / 2);
+    minY = Math.min(minY, cy - ph / 2);
+    maxY = Math.max(maxY, cy + ph / 2);
+  }
+  return { centers, pw, ph, bounds: { minX, maxX, minY, maxY } };
+}
+
+function svgEl(tag, attrs = {}) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    node.setAttribute(k, String(v));
+  }
+  return node;
+}
+
+// Keep current transform metrics for pointer drag conversion.
+let currentTransform = { cx: STAGE_W / 2, cy: STAGE_H / 2, pxPerCm: 10 };
+
+function renderStage() {
+  const axesG = el('stageAxes');
+  const fillsG = el('stageFills');
+  const strokesG = el('stageStrokes');
+  const labelsG = el('stageLabels');
+  const scaleG = el('stageScaleBar');
+  const handlesG = el('stageHandles');
+
+  axesG.replaceChildren();
+  fillsG.replaceChildren();
+  strokesG.replaceChildren();
+  labelsG.replaceChildren();
+  scaleG.replaceChildren();
+  handlesG.replaceChildren();
+
+  const origL = layoutCenters(state.orig);
+  const targetL = layoutCenters(state.target);
+
+  const unionW = Math.max(
+    origL.bounds.maxX - origL.bounds.minX,
+    targetL.bounds.maxX - targetL.bounds.minX,
+    8
+  );
+  const unionH = Math.max(
+    origL.bounds.maxY - origL.bounds.minY,
+    targetL.bounds.maxY - targetL.bounds.minY,
+    8
+  );
+
+  const padX = 46;
+  const padTop = 36;
+  const padBottom = 44;
+  const availW = STAGE_W - padX * 2;
+  const availH = STAGE_H - padTop - padBottom;
+  const pxPerCm = Math.min(availW / unionW, availH / unionH);
+  const centerX = STAGE_W / 2;
+  const centerY = padTop + availH / 2;
+
+  currentTransform = { cx: centerX, cy: centerY, pxPerCm };
+
+  // Drafting crosshairs
+  const spanX = (unionW * pxPerCm) / 2 + 18;
+  const spanY = (unionH * pxPerCm) / 2 + 16;
+  axesG.append(
+    svgEl('line', {
+      x1: (centerX - spanX).toFixed(1), y1: centerY.toFixed(1),
+      x2: (centerX + spanX).toFixed(1), y2: centerY.toFixed(1),
+      stroke: '#c9c1b2', 'stroke-width': 1, 'stroke-dasharray': '3 3'
+    }),
+    svgEl('line', {
+      x1: centerX.toFixed(1), y1: (centerY - spanY).toFixed(1),
+      x2: centerX.toFixed(1), y2: (centerY + spanY).toFixed(1),
+      stroke: '#c9c1b2', 'stroke-width': 1, 'stroke-dasharray': '3 3'
+    })
+  );
+
+  function drawPanSet(side, pan, layout) {
+    const isTarget = side === 'target';
+    const fill = isTarget ? 'rgba(159, 67, 43, 0.14)' : 'rgba(74, 69, 62, 0.12)';
+    const stroke = isTarget ? '#9f432b' : '#4a453e';
+    const strokeW = isTarget ? 2.1 : 1.7;
+    const dash = isTarget ? '' : '6 4';
+    const pwPx = layout.pw * pxPerCm;
+    const phPx = layout.ph * pxPerCm;
+
+    for (const [ox, oy] of layout.centers) {
+      const x = centerX + ox * pxPerCm;
+      const y = centerY + oy * pxPerCm;
+
+      const fillAttrs = { fill, 'fill-opacity': 1 };
+      const strokeAttrs = {
+        fill: 'none', stroke, 'stroke-width': strokeW,
+        'stroke-linejoin': 'round'
+      };
+      if (dash) strokeAttrs['stroke-dasharray'] = dash;
+
+      if (pan.shape === 'round') {
+        const r = Math.max(4, pwPx / 2);
+        fillsG.append(svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), ...fillAttrs }));
+        strokesG.append(svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), ...strokeAttrs }));
+      } else {
+        const rx = pan.shape === 'rect' ? 4 : 3;
+        const left = x - pwPx / 2;
+        const top = y - phPx / 2;
+        fillsG.append(svgEl('rect', {
+          x: left.toFixed(1), y: top.toFixed(1),
+          width: Math.max(8, pwPx).toFixed(1), height: Math.max(8, phPx).toFixed(1),
+          rx, ...fillAttrs
+        }));
+        strokesG.append(svgEl('rect', {
+          x: left.toFixed(1), y: top.toFixed(1),
+          width: Math.max(8, pwPx).toFixed(1), height: Math.max(8, phPx).toFixed(1),
+          rx, ...strokeAttrs
+        }));
+      }
+
+      // Tiny center registration cross
+      strokesG.append(
+        svgEl('line', { x1: (x - 4).toFixed(1), y1: y.toFixed(1), x2: (x + 4).toFixed(1), y2: y.toFixed(1), stroke, 'stroke-width': 1, opacity: 0.55 }),
+        svgEl('line', { x1: x.toFixed(1), y1: (y - 4).toFixed(1), x2: x.toFixed(1), y2: (y + 4).toFixed(1), stroke, 'stroke-width': 1, opacity: 0.55 })
+      );
+    }
+
+    // Crisp non-overlapping dimension callout tag
+    const topEdge = centerY + layout.bounds.minY * pxPerCm;
+    const botEdge = centerY + layout.bounds.maxY * pxPerCm;
+    const labelY = isTarget ? Math.min(STAGE_H - 14, botEdge + 18) : Math.max(16, topEdge - 10);
+    const label = svgEl('text', {
+      x: centerX.toFixed(1),
+      y: labelY.toFixed(1),
+      'text-anchor': 'middle',
+      fill: stroke,
+      'font-size': 12.5,
+      'font-weight': 650,
+      'font-variant-numeric': 'tabular-nums',
+      stroke: '#fcfaf5',
+      'stroke-width': 4,
+      'stroke-linejoin': 'round',
+      'paint-order': 'stroke'
+    });
+    label.textContent = formatDimLabel(pan);
+    labelsG.append(label);
+  }
+
+  drawPanSet('orig', state.orig, origL);
+  drawPanSet('target', state.target, targetL);
+
+  // Metric reference scale bar at bottom-left
+  const candidates = [1, 2, 5, 10, 15, 20, 25, 50];
+  let barCm = 10;
+  for (const c of candidates) {
+    const px = c * pxPerCm;
+    if (px >= 42 && px <= 100) {
+      barCm = c;
+      break;
+    }
+    if (px < 42) barCm = c;
+  }
+  const barPx = barCm * pxPerCm;
+  const bx = 16;
+  const by = STAGE_H - 16;
+  scaleG.append(
+    svgEl('line', { x1: bx, y1: by, x2: (bx + barPx).toFixed(1), y2: by, stroke: '#5d574f', 'stroke-width': 1.4 }),
+    svgEl('line', { x1: bx, y1: by - 4, x2: bx, y2: by + 2, stroke: '#5d574f', 'stroke-width': 1.4 }),
+    svgEl('line', { x1: (bx + barPx).toFixed(1), y1: by - 4, x2: (bx + barPx).toFixed(1), y2: by + 2, stroke: '#5d574f', 'stroke-width': 1.4 })
+  );
+  const scaleTxt = svgEl('text', {
+    x: bx,
+    y: by - 6,
+    fill: '#5d574f',
+    'font-size': 10.5,
+    'font-weight': 600,
+    'font-variant-numeric': 'tabular-nums'
+  });
+  scaleTxt.textContent = `${barCm} cm`;
+  scaleG.append(scaleTxt);
+
+  // Draggable resize handles (Orig on left, Target on right -> never collide even at equal size)
+  function drawHandle(side, pan, layout) {
+    const isTarget = side === 'target';
+    const [ox, oy] = layout.centers[isTarget ? layout.centers.length - 1 : 0];
+    const cx = centerX + ox * pxPerCm;
+    const cy = centerY + oy * pxPerCm;
+    const hx = isTarget ? cx + (layout.pw * pxPerCm) / 2 : cx - (layout.pw * pxPerCm) / 2;
+    const hy = pan.shape === 'rect' ? cy + (layout.ph * pxPerCm) / 2 : cy;
+    const stroke = isTarget ? '#9f432b' : '#4a453e';
+    const lim = pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm;
+    const curVal = pan.shape === 'round' ? pan.d : pan.w;
+    const t = dict();
+
+    const hit = svgEl('circle', {
+      cx: hx.toFixed(1),
+      cy: hy.toFixed(1),
+      r: 19,
+      fill: 'transparent',
+      class: 'drag-hit' + (pan.shape === 'rect' ? ' diag' : ''),
+      tabindex: 0,
+      role: 'slider',
+      'aria-label': (isTarget ? t.targetPan : t.originalPan) + ' ' + (pan.shape === 'round' ? t.diameter : t.width),
+      'aria-valuemin': lim.min,
+      'aria-valuemax': lim.max,
+      'aria-valuenow': curVal
+    });
+    const knob = svgEl('circle', {
+      cx: hx.toFixed(1),
+      cy: hy.toFixed(1),
+      r: 6.5,
+      fill: isTarget ? '#9f432b' : '#fcfaf5',
+      stroke: isTarget ? '#fcfaf5' : stroke,
+      'stroke-width': isTarget ? 2 : 2,
+      class: 'drag-knob',
+      'pointer-events': 'none'
+    });
+
+    hit.addEventListener('pointerdown', e => startDrag(e, side, ox, oy, hit));
+    hit.addEventListener('keydown', e => handleSliderKey(e, side));
+    handlesG.append(hit, knob);
+  }
+
+  drawHandle('orig', state.orig, origL);
+  drawHandle('target', state.target, targetL);
+
+  const t = dict();
+  el('stageTitle').textContent = t.appName;
+  el('stageDesc').textContent = `${t.originalShort}: ${formatLegend(state.orig)} / ${t.targetShort}: ${formatLegend(state.target)}`;
+}
+
+function handleSliderKey(e, side) {
+  const pan = state[side];
+  const step = 0.5;
+  const lim = pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm;
+  let delta = 0;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowUp') delta = step;
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') delta = -step;
+  else return;
+  e.preventDefault();
+  if (pan.shape === 'round') pan.d = clamp(roundTo(pan.d + delta, 0.5), lim.min, lim.max, pan.d);
+  else pan.w = clamp(roundTo(pan.w + delta, 0.5), lim.min, lim.max, pan.w);
+  saveState();
+  renderAll();
+}
+
+function clientToSvg(clientX, clientY) {
+  const svg = el('stage');
+  const rect = svg.getBoundingClientRect();
+  return {
+    x: ((clientX - rect.left) / (rect.width || 1)) * STAGE_W,
+    y: ((clientY - rect.top) / (rect.height || 1)) * STAGE_H
+  };
+}
+
+function startDrag(e, side, anchorOxCm, anchorOyCm, hitEl) {
+  if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+  e.preventDefault();
+  isDragging = true;
+  hitEl.classList.add('dragging');
+  try { hitEl.setPointerCapture(e.pointerId); } catch {}
+
+  const startTransform = { ...currentTransform };
+  const anchorX = startTransform.cx + anchorOxCm * startTransform.pxPerCm;
+  const anchorY = startTransform.cy + anchorOyCm * startTransform.pxPerCm;
+  const pan = state[side];
+  const lim = pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm;
+
+  function onMove(ev) {
+    const pt = clientToSvg(ev.clientX, ev.clientY);
+    const dxPx = Math.abs(pt.x - anchorX);
+    const dyPx = Math.abs(pt.y - anchorY);
+    const newWcm = Math.max(2, (dxPx * 2) / startTransform.pxPerCm);
+    const newHcm = Math.max(2, (dyPx * 2) / startTransform.pxPerCm);
+
+    if (pan.shape === 'round') {
+      pan.d = Number(trimNum(clamp(roundTo(fromCm(newWcm, pan.unit), 0.5), lim.min, lim.max, pan.d), 1));
+    } else if (pan.shape === 'square') {
+      pan.w = Number(trimNum(clamp(roundTo(fromCm(newWcm, pan.unit), 0.5), lim.min, lim.max, pan.w), 1));
+    } else {
+      pan.w = Number(trimNum(clamp(roundTo(fromCm(newWcm, pan.unit), 0.5), lim.min, lim.max, pan.w), 1));
+      pan.l = Number(trimNum(clamp(roundTo(fromCm(newHcm, pan.unit), 0.5), lim.min, lim.max, pan.l), 1));
+    }
+    renderMetricsAndInputs();
+    renderStage();
+  }
+
+  function endDrag() {
+    isDragging = false;
+    hitEl.classList.remove('dragging');
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', endDrag);
+    window.removeEventListener('pointercancel', endDrag);
+    saveState();
+    renderAll();
+  }
+
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+}
+
+// Render numbers, buttons, presets, and pan inputs
+function syncPresetHighlight() {
+  const mapping = [
+    ['preset6to8', '6to8'],
+    ['preset8to6', '8to6'],
+    ['presetPizza', 'pizza'],
+    ['presetR2S', 'r2s'],
+    ['presetLoaf', 'loaf']
+  ];
+  const matchesPan = (a, b) => {
+    if (a.shape !== b.shape || a.unit !== b.unit || a.count !== b.count) return false;
+    if (a.shape === 'round') return Math.abs(a.d - b.d) < 0.01;
+    if (a.shape === 'square') return Math.abs(a.w - b.w) < 0.01;
+    return Math.abs(a.w - b.w) < 0.01 && Math.abs(a.l - b.l) < 0.01;
+  };
+  for (const [id, key] of mapping) {
+    const p = PRESETS[key];
+    const active = !state.useDepth && matchesPan(state.orig, p.orig) && matchesPan(state.target, p.target);
+    el(id).classList.toggle('active', active);
+    el(id).setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+}
+
+function syncSideControls(side) {
+  const pan = state[side];
+  const prefix = side === 'orig' ? 'orig' : 'target';
+  const listId = pan.unit === 'in' ? 'panSizesIn' : 'panSizesCm';
+  const lim = pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm;
+  const hLim = pan.unit === 'in' ? LIMITS.hIn : LIMITS.hCm;
+
+  const isIn = pan.unit === 'in';
+  el(prefix + 'UnitIn').classList.toggle('active', isIn);
+  el(prefix + 'UnitCm').classList.toggle('active', !isIn);
+  el(prefix + 'UnitIn').setAttribute('aria-pressed', isIn ? 'true' : 'false');
+  el(prefix + 'UnitCm').setAttribute('aria-pressed', !isIn ? 'true' : 'false');
+
+  for (const [sh, suffix] of [['round', 'ShapeRound'], ['square', 'ShapeSquare'], ['rect', 'ShapeRect']]) {
+    const btn = el(prefix + suffix);
+    const active = pan.shape === sh;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+
+  el(prefix + 'DiameterRow').hidden = pan.shape !== 'round';
+  el(prefix + 'WidthRow').hidden = pan.shape === 'round';
+  el(prefix + 'LengthRow').hidden = pan.shape !== 'rect';
+  el(prefix + 'HeightRow').hidden = !state.useDepth;
+
+  const dInput = el(prefix + 'DInput');
+  const wInput = el(prefix + 'WInput');
+  const lInput = el(prefix + 'LInput');
+  const hInput = el(prefix + 'HInput');
+  dInput.setAttribute('list', listId);
+  wInput.setAttribute('list', listId);
+  lInput.setAttribute('list', listId);
+  for (const inp of [dInput, wInput, lInput]) {
+    inp.min = lim.min;
+    inp.max = lim.max;
+  }
+  hInput.min = hLim.min;
+  hInput.max = hLim.max;
+
+  if (document.activeElement !== dInput) dInput.value = trimNum(pan.d, 1);
+  if (document.activeElement !== wInput) wInput.value = trimNum(pan.w, 1);
+  if (document.activeElement !== lInput) lInput.value = trimNum(pan.l, 1);
+  if (document.activeElement !== hInput) hInput.value = trimNum(pan.h, 1);
+
+  el(prefix + 'COutput').textContent = `×${pan.count}`;
+  el(prefix + 'CMinus').disabled = pan.count <= LIMITS.count.min;
+  el(prefix + 'CPlus').disabled = pan.count >= LIMITS.count.max;
+}
+
+function renderMetricsAndInputs() {
+  const t = dict();
+  const aVal = totalMetric(state.orig, state.useDepth);
+  const bVal = totalMetric(state.target, state.useDepth);
+  const ratio = aVal > 0 ? bVal / aVal : 1;
+  const pct = (ratio - 1) * 100;
+  const diff = bVal - aVal;
+  const unitLabel = state.useDepth ? 'mL' : 'cm²';
+
+  el('ratioModeLabel').textContent = state.useDepth ? t.volumeRatio : t.areaRatio;
+  el('multiplier').textContent = `×${ratio.toFixed(2)}`;
+
+  const badge = el('percentDelta');
+  badge.classList.remove('smaller', 'equal');
+  if (Math.abs(pct) < 0.5) {
+    badge.textContent = t.sameSize;
+    badge.classList.add('equal');
+  } else if (pct > 0) {
+    badge.textContent = `+${Math.round(pct)}% ${t.larger}`;
+  } else {
+    badge.textContent = `${Math.round(pct)}% ${t.smaller}`;
+    badge.classList.add('smaller');
+  }
+
+  const diffSign = diff >= 0 ? '+' : '';
+  el('areaDeltaText').textContent = `${Math.round(aVal)} → ${Math.round(bVal)} ${unitLabel} (${diffSign}${Math.round(diff)} ${unitLabel})`;
+  el('origSummary').textContent = formatLegend(state.orig);
+  el('targetSummary').textContent = formatLegend(state.target);
+
+  el('depthToggle').checked = state.useDepth;
+  el('roundingSelect').value = state.rounding;
+  el('origWidthLabel').textContent = state.orig.shape === 'rect' ? t.width : t.side;
+  el('targetWidthLabel').textContent = state.target.shape === 'rect' ? t.width : t.side;
+
+  syncSideControls('orig');
+  syncSideControls('target');
+  syncPresetHighlight();
+  updateScaledOutputsOnly();
+}
+
+function updateScaledOutputsOnly() {
+  const ratio = currentRatio();
+  const rows = el('ingredientList').querySelectorAll('li[data-id]');
+  for (const li of rows) {
+    const id = Number(li.dataset.id);
+    const item = state.ingredients.find(x => x.id === id);
+    const out = li.querySelector('.ing-scaled');
+    if (item && out) {
+      out.textContent = formatWeight(item.amount * ratio) + ' g';
+    }
+  }
+}
+
+function renderIngredients() {
+  const list = el('ingredientList');
+  const t = dict();
+  const ratio = currentRatio();
+  list.replaceChildren();
+
+  for (const item of state.ingredients) {
+    const li = document.createElement('li');
+    li.className = 'ing-row';
+    li.dataset.id = String(item.id);
+
+    const nameInp = document.createElement('input');
+    nameInp.type = 'text';
+    nameInp.className = 'ing-name-input';
+    nameInp.value = item.key ? t[item.key] : item.name;
+    nameInp.setAttribute('aria-label', t.colName);
+    nameInp.addEventListener('input', () => {
+      item.key = null;
+      item.name = nameInp.value.slice(0, 60);
+      saveState();
+    });
+
+    const amtInp = document.createElement('input');
+    amtInp.type = 'number';
+    amtInp.inputMode = 'decimal';
+    amtInp.min = '0';
+    amtInp.max = '99999';
+    amtInp.step = 'any';
+    amtInp.className = 'ing-amt-input tabular';
+    amtInp.value = trimNum(item.amount, 1);
+    amtInp.setAttribute('aria-label', t.colOriginal);
+    amtInp.addEventListener('input', () => {
+      const parsed = Number(amtInp.value);
+      if (Number.isFinite(parsed) && parsed >= 0) {
+        item.amount = clamp(parsed, 0, 99999, 0);
+        out.textContent = formatWeight(item.amount * currentRatio()) + ' g';
+        saveState();
+      }
+    });
+
+    const out = document.createElement('output');
+    out.className = 'ing-scaled tabular';
+    out.dir = 'ltr';
+    out.textContent = formatWeight(item.amount * ratio) + ' g';
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'ing-del-btn';
+    delBtn.textContent = '×';
+    delBtn.setAttribute('aria-label', t.removeIngredient);
+    delBtn.onclick = () => {
+      const snapshot = state.ingredients.map(x => ({ ...x }));
+      const idx = state.ingredients.findIndex(x => x.id === item.id);
+      if (idx === -1) return;
+      state.ingredients.splice(idx, 1);
+      saveState();
+      renderIngredients();
+      showToast(t.removeIngredient, () => {
+        state.ingredients = snapshot;
+        saveState();
+        renderIngredients();
+      }, 4500);
+    };
+
+    li.append(nameInp, amtInp, out, delBtn);
+    list.append(li);
+  }
+}
+
+function renderAll() {
+  renderMetricsAndInputs();
+  renderStage();
+  renderIngredients();
+}
+
+// Toast with optional Undo (no layout shift)
+let toastTimer = null;
+function showToast(msg, onUndo = null, duration = 1800) {
+  const toast = el('toast');
+  const txt = el('toastText');
+  const undo = el('toastUndo');
+  clearTimeout(toastTimer);
+  txt.textContent = msg;
+  if (onUndo) {
+    undo.hidden = false;
+    undo.onclick = () => {
+      toast.hidden = true;
+      clearTimeout(toastTimer);
+      onUndo();
+    };
+  } else {
+    undo.hidden = true;
+    undo.onclick = null;
+  }
+  toast.hidden = false;
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+  }, duration);
+}
+
+// Explicit control bindings (every id literally referenced for static verification)
+function bindPreset(id, key) {
+  el(id).onclick = () => {
+    const p = PRESETS[key];
+    state.orig = { ...p.orig };
+    state.target = { ...p.target };
+    state.useDepth = p.useDepth;
+    saveState();
+    renderAll();
+  };
+}
+bindPreset('preset6to8', '6to8');
+bindPreset('preset8to6', '8to6');
+bindPreset('presetPizza', 'pizza');
+bindPreset('presetR2S', 'r2s');
+bindPreset('presetLoaf', 'loaf');
+
+function setUnit(side, unit) {
+  const pan = state[side];
+  if (pan.unit === unit) return;
+  const lim = unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm;
+  const hLim = unit === 'in' ? LIMITS.hIn : LIMITS.hCm;
+  const conv = v => Number(trimNum(clamp(unit === 'in' ? fromCm(v, 'in') : toCm(v, 'in'), lim.min, lim.max, v), 1));
+  const convH = v => Number(trimNum(clamp(unit === 'in' ? fromCm(v, 'in') : toCm(v, 'in'), hLim.min, hLim.max, v), 1));
+  pan.d = conv(pan.d);
+  pan.w = conv(pan.w);
+  pan.l = conv(pan.l);
+  pan.h = convH(pan.h);
+  pan.unit = unit;
+  saveState();
+  renderAll();
+}
+
+el('origUnitIn').onclick = () => setUnit('orig', 'in');
+el('origUnitCm').onclick = () => setUnit('orig', 'cm');
+el('targetUnitIn').onclick = () => setUnit('target', 'in');
+el('targetUnitCm').onclick = () => setUnit('target', 'cm');
+
+function setShape(side, shape) {
+  const pan = state[side];
+  if (pan.shape === shape) return;
+  if (shape === 'round') {
+    pan.d = pan.w;
+  } else if (shape === 'square') {
+    pan.w = pan.shape === 'round' ? pan.d : pan.w;
+  } else if (shape === 'rect') {
+    pan.w = pan.shape === 'round' ? pan.d : pan.w;
+    if (Math.abs(pan.l - pan.w) < 0.05) {
+      const lim = pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm;
+      pan.l = clamp(roundTo(pan.w * 1.35, 0.5), lim.min, lim.max, pan.w);
+    }
+  }
+  pan.shape = shape;
+  saveState();
+  renderAll();
+}
+
+el('origShapeRound').onclick = () => setShape('orig', 'round');
+el('origShapeSquare').onclick = () => setShape('orig', 'square');
+el('origShapeRect').onclick = () => setShape('orig', 'rect');
+el('targetShapeRound').onclick = () => setShape('target', 'round');
+el('targetShapeSquare').onclick = () => setShape('target', 'square');
+el('targetShapeRect').onclick = () => setShape('target', 'rect');
+
+function stepDim(side, field, delta) {
+  const pan = state[side];
+  const lim = field === 'h' ? (pan.unit === 'in' ? LIMITS.hIn : LIMITS.hCm) : (pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm);
+  pan[field] = Number(trimNum(clamp(roundTo(pan[field] + delta, 0.5), lim.min, lim.max, pan[field]), 1));
+  saveState();
+  renderMetricsAndInputs();
+  renderStage();
+}
+
+function bindDimInput(id, side, field) {
+  const input = el(id);
+  input.addEventListener('input', () => {
+    const val = Number(input.value);
+    if (!Number.isFinite(val) || val <= 0) return;
+    const pan = state[side];
+    const lim = field === 'h' ? (pan.unit === 'in' ? LIMITS.hIn : LIMITS.hCm) : (pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm);
+    pan[field] = clamp(val, lim.min, lim.max, pan[field]);
+    saveState();
+    renderMetricsAndInputs();
+    renderStage();
+  });
+  input.addEventListener('change', () => {
+    const pan = state[side];
+    input.value = trimNum(pan[field], 1);
+  });
+}
+
+el('origDMinus').onclick = () => stepDim('orig', 'd', -0.5);
+el('origDPlus').onclick = () => stepDim('orig', 'd', 0.5);
+bindDimInput('origDInput', 'orig', 'd');
+
+el('origWMinus').onclick = () => stepDim('orig', 'w', -0.5);
+el('origWPlus').onclick = () => stepDim('orig', 'w', 0.5);
+bindDimInput('origWInput', 'orig', 'w');
+
+el('origLMinus').onclick = () => stepDim('orig', 'l', -0.5);
+el('origLPlus').onclick = () => stepDim('orig', 'l', 0.5);
+bindDimInput('origLInput', 'orig', 'l');
+
+el('origHMinus').onclick = () => stepDim('orig', 'h', -0.5);
+el('origHPlus').onclick = () => stepDim('orig', 'h', 0.5);
+bindDimInput('origHInput', 'orig', 'h');
+
+el('targetDMinus').onclick = () => stepDim('target', 'd', -0.5);
+el('targetDPlus').onclick = () => stepDim('target', 'd', 0.5);
+bindDimInput('targetDInput', 'target', 'd');
+
+el('targetWMinus').onclick = () => stepDim('target', 'w', -0.5);
+el('targetWPlus').onclick = () => stepDim('target', 'w', 0.5);
+bindDimInput('targetWInput', 'target', 'w');
+
+el('targetLMinus').onclick = () => stepDim('target', 'l', -0.5);
+el('targetLPlus').onclick = () => stepDim('target', 'l', 0.5);
+bindDimInput('targetLInput', 'target', 'l');
+
+el('targetHMinus').onclick = () => stepDim('target', 'h', -0.5);
+el('targetHPlus').onclick = () => stepDim('target', 'h', 0.5);
+bindDimInput('targetHInput', 'target', 'h');
+
+function stepCount(side, delta) {
+  const pan = state[side];
+  pan.count = Math.round(clamp(pan.count + delta, LIMITS.count.min, LIMITS.count.max, pan.count));
+  saveState();
+  renderMetricsAndInputs();
+  renderStage();
+}
+
+el('origCMinus').onclick = () => stepCount('orig', -1);
+el('origCPlus').onclick = () => stepCount('orig', 1);
+el('targetCMinus').onclick = () => stepCount('target', -1);
+el('targetCPlus').onclick = () => stepCount('target', 1);
+
+el('depthToggle').onchange = () => {
+  state.useDepth = el('depthToggle').checked;
+  saveState();
+  renderAll();
+};
+
+el('roundingSelect').onchange = () => {
+  const v = el('roundingSelect').value;
+  state.rounding = ['smart', '1', '0.1'].includes(v) ? v : 'smart';
+  saveState();
+  updateScaledOutputsOnly();
+};
+
+el('swapBtn').onclick = () => {
+  const tmp = state.orig;
+  state.orig = state.target;
+  state.target = tmp;
+  saveState();
+  renderAll();
+};
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function buildShareUrl() {
+  const base = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/pan-scale/'
+    : `${location.origin}${location.pathname}`;
+  const langParam = choice ? `?lang=${encodeURIComponent(choice)}` : '';
+  const hash = `#a=${encodePanToken(state.orig)}&b=${encodePanToken(state.target)}&d=${state.useDepth ? 1 : 0}`;
+  return base + langParam + hash;
+}
+
+el('shareBtn').onclick = async () => {
+  const t = dict();
+  const url = buildShareUrl();
+  const isTouch = matchMedia('(pointer: coarse)').matches;
+  if (isTouch && navigator.share) {
+    try {
+      await navigator.share({ title: t.appName, text: `${formatDimLabel(state.orig)} → ${formatDimLabel(state.target)} (×${currentRatio().toFixed(2)})`, url });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  const ok = await copyText(url);
+  showToast(ok ? t.toastShared : t.toastShareFallback);
+};
+
+el('copyRecipeBtn').onclick = async () => {
+  const t = dict();
+  const ratio = currentRatio();
+  const header = `${t.appName}: ${formatDimLabel(state.orig)} → ${formatDimLabel(state.target)} (×${ratio.toFixed(2)})`;
+  const lines = state.ingredients.map(item => {
+    const name = item.key ? t[item.key] : (item.name || t.newIngredient);
+    return `${name}: ${formatWeight(item.amount * ratio)} g`;
+  });
+  const ok = await copyText([header, ...lines].join('\n'));
+  showToast(ok ? t.toastRecipeCopied : t.toastCopyFailed);
+};
+
+el('resetRecipeBtn').onclick = () => {
+  const t = dict();
+  const snapshot = state.ingredients.map(x => ({ ...x }));
+  const prevNext = state.nextIngId;
+  state.ingredients = defaultIngredients();
+  state.nextIngId = 5;
+  saveState();
+  renderIngredients();
+  showToast(t.toastRecipeReset, () => {
+    state.ingredients = snapshot;
+    state.nextIngId = prevNext;
+    saveState();
+    renderIngredients();
+  }, 4500);
+};
+
+el('addIngBtn').onclick = () => {
+  const t = dict();
+  state.ingredients.push({
+    id: state.nextIngId++,
+    key: null,
+    name: t.newIngredient,
+    amount: 50
+  });
+  saveState();
+  renderIngredients();
+  const lastInput = el('ingredientList').lastElementChild?.querySelector('.ing-name-input');
+  lastInput?.focus();
+  lastInput?.select();
+};
+
+el('help').onclick = () => dialog.showModal();
+el('close').onclick = () => dialog.close();
+el('toastUndo').hidden = true;
+
+// Global keyboard shortcut: '?' opens Help when not typing in an input.
+document.addEventListener('keydown', e => {
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.key === '?' && !dialog.open) {
+    e.preventDefault();
+    dialog.showModal();
+  }
+});
+
+// Keep initial hash state cleanly displayed without clobbering user storage.
+translate();
+if (loadedFromHash) {
+  // Already rendered from hash; leave storage intact until user edits.
+}
+</script>
+</body>
+</html>

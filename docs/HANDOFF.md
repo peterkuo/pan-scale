@@ -1,0 +1,48 @@
+# pan-scale 專案交接
+
+## 施工前查核與適用條件
+
+- 查核日期：2026-12-25
+- 規範依據：`../webapp-kit/AGENTS.md`、`docs/TASTE.md`、`design.md`、`languages.md`、`legal.md`、`publishing.md`（備援快照 `docs/WEBAPP-RULES.md`）。
+- 目標裝置與情境：全裝置工具（行動裝置優先，並完整支援桌面 1280×800 與橫向 844×390）；無特殊硬體權限需求，100% 離線純靜態 SVG。
+- 分享歸類（R053）：帶參數設定型工具，分享按鈕位於主頁倍率卡旁，僅編碼 `#a=...&b=...&d=...`，不含私人食材配方。
+- 版號與署名（R042）：`version.js` 維持 `v001`，頁首純文字不可點選顯示 `v001 · Beta by TaiOne`；問號說明底部附 `查看 TaiOne 的其他應用程式 ↗` 指向 `https://peterkuo.github.io/webApps/`（另開分頁）。
+- 語言與目錄名稱：完整 18 語系（`locales.js` 與 `tools/directory-names.json` 皆已填妥），支援自動偵測與 `?lang=`、`de` 長字與 `ar` RTL。
+
+## 目標與檔案分工
+
+- 核心功能：等比例描圖紙半透明圓形／方形／長方形烤模疊合盤、支援多模數量（`×1`–`×6`）、直接拖拉邊緣把手縮放、選配計入高度（容積倍率）、預設常用對照（`6″→8″`、`8″→6″`、`12″ vs 2×9″`、`8″○→8″□`、`6″○→18×8▭`）、食材克數同步換算與復原（Undo）Toast。
+- 檔案：`index.html`、`style.css`、`app.js`、`locales.js`、`site.js`、`download.js`、`sw.js`、`version.js`、`versions.js`、`manifest.webmanifest`、`offline.html`、`icons/app-{180,192,512}.png`、`history/index.json`（`[]`）、`tools/*.mjs`、`LICENSE`。
+- 資料保存：`pan-scale.language` 與 `pan-scale.state.v1`（`schemaVersion: 1`），所有 `localStorage` 讀寫皆包 `try/catch` 並具損毀 JSON 容錯。
+
+## 單檔離線版與歷史版本
+
+- 執行 `node tools/prepare-preview.mjs` 產生 `offline.html`（固定 `v001`、含完整 MIT `LICENSE`、除 R042 目錄連結外不含任何 `href`/`src`、不載入 `site.js`/`sw.js`/`versions.js`）。
+- `v001` 為首版，`history/index.json` 為 `[]`。`tools/history.mjs` 已放寬僅允許 R042 的 `https://peterkuo.github.io/webApps/` 連結，其餘仍嚴格拒絕。
+
+## 統計與隱私
+
+- 正式站僅於 `https://peterkuo.github.io/pan-scale/` 及其 `index.html` 使用 GoatCounter（固定路徑 `/pan-scale/`、固定標題 `pan-scale`），排除網址參數、片段與配方。本機、離線與下載版不計數。
+
+## 測試與驗收結果（2026-12-25）
+
+- `node --test tools/verify.mjs`：19/19 PASS。
+- `node ../webapp-kit/tools/stability-lint.mjs pan-scale --strict`：PASS（0 error, 0 warn）。
+- `node ../webapp-kit/tools/stability-smoke.mjs pan-scale`：PASS（5/5 gates）。
+- 無頭瀏覽器互動 QA：初始 `6″→8″ = ×1.78`（低筋麵粉 `178 g`）、`12″ vs 2×9″ = ×1.13`（3 圓）、`8″○→8″□ = ×1.27`、`6″○→18×8▭ = ×0.79`、互換、計入高度容積 `×2.37`、把手拖拉縮放、食材增刪復原 Toast、重設復原 Toast、`?` 開說明與 R042 連結、`de`/`ar`（RTL）於 `1280×800` / `390×844` / `844×390` 無水平溢位、hash 還原、`file://offline.html` 可用，0 `console.error` / 0 `pageerror` / 0 HTTP 錯誤。
+- 視覺截圖已檢視桌面與手機繁中版面；iOS/Android 實機頂端模糊與觸控手感列為 Beta 後續待實測項目。
+
+## 發布與清單狀態
+
+- Local 測試清單：已登記 `pan-scale`（`烤模尺寸疊合盤`）至 `catalog.local`。
+- GitHub 公開儲存庫／Pages／公開目錄投遞箱：待 `gh-throttle` 冷卻解除後執行建倉、推送、啟用 Pages 與投遞 `directory-queue`。
+
+## 開發、預覽與發布指令
+
+```sh
+node tools/icons.mjs
+node tools/prepare-preview.mjs
+node --test tools/verify.mjs
+node tools/preview.mjs
+node ../webapp-kit/tools/publish-app.mjs pan-scale --publish --queue
+```

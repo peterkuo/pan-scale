@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f1ea">
+  <meta name="description" content="True-scale translucent baking pan and pizza area overlay converter. Drag or switch pan sizes to scale recipes instantly offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pan Scale">
+  <meta property="og:description" content="Compare baking pans and pizzas at exact real-world scale with live area multiplier and ingredient gram scaling.">
+  <title>Pan Scale</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span id="errorText" data-text="errorNotice">Something went wrong. Tap to reset to safe defaults.</span>
+    <button id="errorReload" type="button" data-text="reloadApp">Reset</button>
+  </div>
+
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1 id="appTitle" data-text="appName">Pan Scale</h1>
+        <span class="version-line" dir="ltr">
+          <span id="version">v001 · Beta</span>
+          <span class="author-tag">by TaiOne</span>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5"></circle>
+            <path d="M9.4 9.2a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.3-2.6 4"></path>
+            <circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="presets" role="group" aria-label="Presets" id="presetBar">
+      <button type="button" class="preset-chip" data-preset="6to8" id="preset6to8">6″ → 8″</button>
+      <button type="button" class="preset-chip" data-preset="8to6" id="preset8to6">8″ → 6″</button>
+      <button type="button" class="preset-chip" data-preset="pizza" id="presetPizza">12″ vs 2×9″</button>
+      <button type="button" class="preset-chip" data-preset="r2s" id="presetR2S"><span>8″</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle></svg><span>→ 8″</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1"></rect></svg></button>
+      <button type="button" class="preset-chip" data-preset="loaf" id="presetLoaf"><span>6″</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle></svg><span>→ 18×8</span><svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1" y="2.5" width="14" height="7" rx="1"></rect></svg></button>
+    </div>
+
+    <div class="workspace">
+      <section class="stage-column" aria-label="Scale overlay">
+        <div class="stage-card">
+          <svg id="stage" class="stage-svg" viewBox="0 0 420 360" role="img" aria-labelledby="stageTitle stageDesc">
+            <title id="stageTitle">True-scale pan overlay</title>
+            <desc id="stageDesc">Translucent concentric comparison of original and target baking pans at identical real-world scale.</desc>
+            <defs>
+              <pattern id="gridMinor" width="24" height="24" patternUnits="userSpaceOnUse">
+                <circle cx="12" cy="12" r="0.9" fill="#d3cdc0"></circle>
+              </pattern>
+            </defs>
+            <rect x="0" y="0" width="420" height="360" fill="url(#gridMinor)"></rect>
+            <g id="stageAxes"></g>
+            <g id="stageFills"></g>
+            <g id="stageStrokes"></g>
+            <g id="stageLabels"></g>
+            <g id="stageScaleBar"></g>
+            <g id="stageHandles"></g>
+          </svg>
+        </div>
+
+        <div class="legend" aria-live="polite">
+          <div class="legend-item legend-orig">
+            <span class="swatch swatch-orig" aria-hidden="true"></span>
+            <span class="legend-label" data-text="originalShort">Original</span>
+            <span class="legend-value tabular" id="origSummary">—</span>
+          </div>
+          <div class="legend-item legend-target">
+            <span class="swatch swatch-target" aria-hidden="true"></span>
+            <span class="legend-label" data-text="targetShort">Target</span>
+            <span class="legend-value tabular" id="targetSummary">—</span>
+          </div>
+        </div>
+        <p class="stage-hint" data-text="dragHint">Drag the rim handle on the drafting sheet to resize directly.</p>
+      </section>
+
+      <div class="controls-column">
+        <section class="hero-card" aria-label="Scale multiplier">
+          <div class="hero-main">
+            <div class="hero-label-row">
+              <span class="hero-label" id="ratioModeLabel" data-text="areaRatio">Area multiplier</span>
+              <span class="hero-badge tabular" id="percentDelta">+78%</span>
+            </div>
+            <output id="multiplier" class="hero-number tabular" dir="ltr">×1.78</output>
+            <div class="hero-sub tabular" id="areaDeltaText" dir="ltr">182 → 324 cm² (+142 cm²)</div>
+          </div>
+          <div class="hero-actions">
+            <button id="swapBtn" type="button" class="action-btn" aria-label="Swap original and target">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 7h11l-3-3"></path>
+                <path d="M17 17H6l3 3"></path>
+              </svg>
+              <span data-text="swap">Swap</span>
+            </button>
+            <button id="shareBtn" type="button" class="action-btn action-primary" aria-label="Share comparison link">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 15V4"></path>
+                <path d="M8 8l4-4 4 4"></path>
+                <path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"></path>
+              </svg>
+              <span data-text="share">Share</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="pans-grid" aria-label="Pan dimensions">
+          <article class="pan-card pan-orig" data-side="orig">
+            <div class="pan-card-head">
+              <span class="pan-title">
+                <span class="swatch swatch-orig" aria-hidden="true"></span>
+                <span data-text="originalPan">Original pan</span>
+              </span>
+              <div class="unit-toggle" role="group" aria-label="Original unit">
+                <button type="button" id="origUnitIn" data-side="orig" data-unit="in" class="unit-btn">in</button>
+                <button type="button" id="origUnitCm" data-side="orig" data-unit="cm" class="unit-btn">cm</button>
+              </div>
+            </div>
+
+            <div class="shape-row" role="group" aria-label="Original shape">
+              <button type="button" id="origShapeRound" class="shape-btn" data-side="orig" data-shape="round">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="7.5"></circle></svg>
+                <span data-text="round">Round</span>
+              </button>
+              <button type="button" id="origShapeSquare" class="shape-btn" data-side="orig" data-shape="square">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1.5"></rect></svg>
+                <span data-text="square">Square</span>
+              </button>
+              <button type="button" id="origShapeRect" class="shape-btn" data-side="orig" data-shape="rect">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="1.5"></rect></svg>
+                <span data-text="rect">Rect</span>
+              </button>
+            </div>
+
+            <div class="dim-fields">
+              <label class="field-row" id="origDiameterRow">
+                <span class="field-label" data-text="diameter">Diameter</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="origDMinus" class="step-btn" aria-label="Decrease original diameter">−</button>
+                  <input id="origDInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120" list="panSizesIn">
+                  <button type="button" id="origDPlus" class="step-btn" aria-label="Increase original diameter">+</button>
+                </div>
+              </label>
+
+              <label class="field-row" id="origWidthRow" hidden>
+                <span class="field-label" id="origWidthLabel" data-text="side">Side</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="origWMinus" class="step-btn" aria-label="Decrease original width">−</button>
+                  <input id="origWInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120">
+                  <button type="button" id="origWPlus" class="step-btn" aria-label="Increase original width">+</button>
+                </div>
+              </label>
+
+              <label class="field-row" id="origLengthRow" hidden>
+                <span class="field-label" data-text="length">Length</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="origLMinus" class="step-btn" aria-label="Decrease original length">−</button>
+                  <input id="origLInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120">
+                  <button type="button" id="origLPlus" class="step-btn" aria-label="Increase original length">+</button>
+                </div>
+              </label>
+
+              <label class="field-row" id="origHeightRow" hidden>
+                <span class="field-label" data-text="height">Height</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="origHMinus" class="step-btn" aria-label="Decrease original height">−</button>
+                  <input id="origHInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="0.5" max="30">
+                  <button type="button" id="origHPlus" class="step-btn" aria-label="Increase original height">+</button>
+                </div>
+              </label>
+
+              <label class="field-row">
+                <span class="field-label" data-text="count">Pans</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="origCMinus" class="step-btn" aria-label="Decrease original count">−</button>
+                  <output id="origCOutput" class="count-out tabular">×1</output>
+                  <button type="button" id="origCPlus" class="step-btn" aria-label="Increase original count">+</button>
+                </div>
+              </label>
+            </div>
+          </article>
+
+          <article class="pan-card pan-target" data-side="target">
+            <div class="pan-card-head">
+              <span class="pan-title">
+                <span class="swatch swatch-target" aria-hidden="true"></span>
+                <span data-text="targetPan">Target pan</span>
+              </span>
+              <div class="unit-toggle" role="group" aria-label="Target unit">
+                <button type="button" id="targetUnitIn" data-side="target" data-unit="in" class="unit-btn">in</button>
+                <button type="button" id="targetUnitCm" data-side="target" data-unit="cm" class="unit-btn">cm</button>
+              </div>
+            </div>
+
+            <div class="shape-row" role="group" aria-label="Target shape">
+              <button type="button" id="targetShapeRound" class="shape-btn" data-side="target" data-shape="round">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="7.5"></circle></svg>
+                <span data-text="round">Round</span>
+              </button>
+              <button type="button" id="targetShapeSquare" class="shape-btn" data-side="target" data-shape="square">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1.5"></rect></svg>
+                <span data-text="square">Square</span>
+              </button>
+              <button type="button" id="targetShapeRect" class="shape-btn" data-side="target" data-shape="rect">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="1.5"></rect></svg>
+                <span data-text="rect">Rect</span>
+              </button>
+            </div>
+
+            <div class="dim-fields">
+              <label class="field-row" id="targetDiameterRow">
+                <span class="field-label" data-text="diameter">Diameter</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="targetDMinus" class="step-btn" aria-label="Decrease target diameter">−</button>
+                  <input id="targetDInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120" list="panSizesIn">
+                  <button type="button" id="targetDPlus" class="step-btn" aria-label="Increase target diameter">+</button>
+                </div>
+              </label>
+
+              <label class="field-row" id="targetWidthRow" hidden>
+                <span class="field-label" id="targetWidthLabel" data-text="side">Side</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="targetWMinus" class="step-btn" aria-label="Decrease target width">−</button>
+                  <input id="targetWInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120">
+                  <button type="button" id="targetWPlus" class="step-btn" aria-label="Increase target width">+</button>
+                </div>
+              </label>
+
+              <label class="field-row" id="targetLengthRow" hidden>
+                <span class="field-label" data-text="length">Length</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="targetLMinus" class="step-btn" aria-label="Decrease target length">−</button>
+                  <input id="targetLInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120">
+                  <button type="button" id="targetLPlus" class="step-btn" aria-label="Increase target length">+</button>
+                </div>
+              </label>
+
+              <label class="field-row" id="targetHeightRow" hidden>
+                <span class="field-label" data-text="height">Height</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="targetHMinus" class="step-btn" aria-label="Decrease target height">−</button>
+                  <input id="targetHInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="0.5" max="30">
+                  <button type="button" id="targetHPlus" class="step-btn" aria-label="Increase target height">+</button>
+                </div>
+              </label>
+
+              <label class="field-row">
+                <span class="field-label" data-text="count">Pans</span>
+                <div class="stepper" dir="ltr">
+                  <button type="button" id="targetCMinus" class="step-btn" aria-label="Decrease target count">−</button>
+                  <output id="targetCOutput" class="count-out tabular">×1</output>
+                  <button type="button" id="targetCPlus" class="step-btn" aria-label="Increase target count">+</button>
+                </div>
+              </label>
+            </div>
+          </article>
+        </section>
+
+        <div class="depth-bar">
+          <label class="toggle-line">
+            <input type="checkbox" id="depthToggle">
+            <span data-text="includeDepth">Compare pan height (volume)</span>
+          </label>
+        </div>
+
+        <section class="ingredients-card" aria-labelledby="ingredientsTitle">
+          <div class="ing-head">
+            <h2 id="ingredientsTitle" data-text="ingredientsTitle">Recipe scaler (g)</h2>
+            <div class="ing-head-actions">
+              <button id="copyRecipeBtn" type="button" class="text-btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span data-text="copyRecipe">Copy</span>
+              </button>
+              <button id="resetRecipeBtn" type="button" class="text-btn muted-btn" data-text="resetRecipe">Reset</button>
+            </div>
+          </div>
+
+          <div class="ing-cols" aria-hidden="true">
+            <span data-text="colName">Ingredient</span>
+            <span class="num-col" data-text="colOriginal">Orig (g)</span>
+            <span class="num-col" data-text="colScaled">Scaled</span>
+            <span></span>
+          </div>
+          <ul id="ingredientList" class="ing-list"></ul>
+
+          <div class="ing-foot">
+            <button id="addIngBtn" type="button" class="add-ing-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+              <span data-text="addIngredient">Add ingredient</span>
+            </button>
+            <span class="ing-note" id="roundingSummary" data-text="privacyInline">Local only · never uploaded</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <datalist id="panSizesIn">
+    <option value="4"></option>
+    <option value="5"></option>
+    <option value="6"></option>
+    <option value="7"></option>
+    <option value="8"></option>
+    <option value="9"></option>
+    <option value="10"></option>
+    <option value="12"></option>
+    <option value="14"></option>
+    <option value="16"></option>
+  </datalist>
+  <datalist id="panSizesCm">
+    <option value="12"></option>
+    <option value="15"></option>
+    <option value="18"></option>
+    <option value="20"></option>
+    <option value="22"></option>
+    <option value="24"></option>
+    <option value="26"></option>
+    <option value="28"></option>
+    <option value="30"></option>
+    <option value="32"></option>
+  </datalist>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
+  </div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close" class="icon-btn">×</button>
+    </form>
+
+    <div class="help-section">
+      <p data-text="helpOverlay"></p>
+      <p data-text="helpMulti"></p>
+      <p data-text="helpShare"></p>
+      <p data-text="helpPrivacy"></p>
+    </div>
+
+    <div class="help-pref">
+      <label for="roundingSelect" class="pref-label" data-text="roundingLabel">Rounding</label>
+      <select id="roundingSelect" class="pref-select">
+        <option value="smart" data-text="roundSmart">Smart (0.1 g under 20)</option>
+        <option value="1" data-text="roundInt">Nearest 1 g</option>
+        <option value="0.1" data-text="roundTenth">Nearest 0.1 g</option>
+      </select>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="pan-scale.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+        <a id="moreApps" class="more-apps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore more apps by TaiOne ↗</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>
