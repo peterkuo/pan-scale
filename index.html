@@ -34,7 +34,7 @@
       <div class="brand">
         <h1 id="appTitle" data-text="appName">Pan Scale</h1>
         <span class="version-line" dir="ltr">
-          <span id="version">v001 · Beta</span>
+          <span id="version">v002 · Beta</span>
           <span class="author-tag">by TaiOne</span>
         </span>
       </div>
@@ -52,10 +52,9 @@
 
     <div class="presets" role="group" aria-label="Presets" id="presetBar">
       <button type="button" class="preset-chip" data-preset="6to8" id="preset6to8">6″ → 8″</button>
-      <button type="button" class="preset-chip" data-preset="8to6" id="preset8to6">8″ → 6″</button>
       <button type="button" class="preset-chip" data-preset="pizza" id="presetPizza">12″ vs 2×9″</button>
       <button type="button" class="preset-chip" data-preset="r2s" id="presetR2S"><span>8″</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle></svg><span>→ 8″</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1"></rect></svg></button>
-      <button type="button" class="preset-chip" data-preset="loaf" id="presetLoaf"><span>6″</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle></svg><span>→ 18×8</span><svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1" y="2.5" width="14" height="7" rx="1"></rect></svg></button>
+      <button type="button" class="preset-chip" data-preset="loaf" id="presetLoaf"><span>6″</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle></svg><span>→ 18×8 cm</span><svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1" y="2.5" width="14" height="7" rx="1"></rect></svg></button>
     </div>
 
     <div class="workspace">
@@ -77,6 +76,12 @@
             <g id="stageScaleBar"></g>
             <g id="stageHandles"></g>
           </svg>
+        </div>
+
+        <div class="mobile-stage-bar" aria-live="polite">
+          <span class="mobile-stage-ratio tabular" id="mobileMultiplier" dir="ltr">×1.78</span>
+          <span class="hero-badge tabular" id="mobileDelta">+78%</span>
+          <span class="mobile-stage-summary tabular" id="mobileSummary" dir="ltr">⌀ 6″ → ⌀ 8″</span>
         </div>
 
         <div class="legend" aria-live="polite">
@@ -112,7 +117,7 @@
               </svg>
               <span data-text="swap">Swap</span>
             </button>
-            <button id="shareBtn" type="button" class="action-btn action-primary" aria-label="Share comparison link">
+            <button id="shareBtn" type="button" class="action-btn" aria-label="Share comparison link">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 15V4"></path>
                 <path d="M8 8l4-4 4 4"></path>
@@ -123,7 +128,20 @@
           </div>
         </section>
 
-        <section class="pans-grid" aria-label="Pan dimensions">
+        <div class="pan-tabs" role="tablist" aria-label="Pan editor">
+          <button type="button" id="panTabOrig" class="pan-tab active" role="tab" aria-selected="true">
+            <span class="swatch swatch-orig" aria-hidden="true"></span>
+            <span class="pan-tab-label" data-text="originalPan">Original pan</span>
+            <span class="pan-tab-val tabular" id="panTabOrigVal" dir="ltr">⌀ 6″</span>
+          </button>
+          <button type="button" id="panTabTarget" class="pan-tab" role="tab" aria-selected="false">
+            <span class="swatch swatch-target" aria-hidden="true"></span>
+            <span class="pan-tab-label" data-text="targetPan">Target pan</span>
+            <span class="pan-tab-val tabular" id="panTabTargetVal" dir="ltr">⌀ 8″</span>
+          </button>
+        </div>
+
+        <section class="pans-grid" id="pansGrid" data-active-tab="orig" aria-label="Pan dimensions">
           <article class="pan-card pan-orig" data-side="orig">
             <div class="pan-card-head">
               <span class="pan-title">
@@ -156,7 +174,7 @@
                 <span class="field-label" data-text="diameter">Diameter</span>
                 <div class="stepper" dir="ltr">
                   <button type="button" id="origDMinus" class="step-btn" aria-label="Decrease original diameter">−</button>
-                  <input id="origDInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120" list="panSizesIn">
+                  <input id="origDInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120">
                   <button type="button" id="origDPlus" class="step-btn" aria-label="Increase original diameter">+</button>
                 </div>
               </label>
@@ -231,7 +249,7 @@
                 <span class="field-label" data-text="diameter">Diameter</span>
                 <div class="stepper" dir="ltr">
                   <button type="button" id="targetDMinus" class="step-btn" aria-label="Decrease target diameter">−</button>
-                  <input id="targetDInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120" list="panSizesIn">
+                  <input id="targetDInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120">
                   <button type="button" id="targetDPlus" class="step-btn" aria-label="Increase target diameter">+</button>
                 </div>
               </label>
@@ -286,12 +304,12 @@
           <div class="ing-head">
             <h2 id="ingredientsTitle" data-text="ingredientsTitle">Recipe scaler (g)</h2>
             <div class="ing-head-actions">
-              <button id="copyRecipeBtn" type="button" class="text-btn">
+              <button id="copyRecipeBtn" type="button" class="text-btn copy-recipe-btn">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="9" y="9" width="11" height="11" rx="2"></rect>
                   <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                 </svg>
-                <span data-text="copyRecipe">Copy</span>
+                <span data-text="copyRecipe">Copy recipe</span>
               </button>
               <button id="resetRecipeBtn" type="button" class="text-btn muted-btn" data-text="resetRecipe">Reset</button>
             </div>
@@ -305,44 +323,27 @@
           </div>
           <ul id="ingredientList" class="ing-list"></ul>
 
+          <div id="ingTotalRow" class="ing-total-row">
+            <span class="ing-total-label" data-text="totalWeight">Total</span>
+            <span id="ingTotalOrig" class="ing-total-orig tabular" dir="ltr">390 g</span>
+            <output id="ingTotalScaled" class="ing-total-scaled tabular" dir="ltr">694 g</output>
+            <span></span>
+          </div>
+          <div id="ingPerPanNote" class="ing-per-pan tabular" hidden></div>
+
           <div class="ing-foot">
             <button id="addIngBtn" type="button" class="add-ing-btn">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
               <span data-text="addIngredient">Add ingredient</span>
             </button>
-            <span class="ing-note" id="roundingSummary" data-text="privacyInline">Local only · never uploaded</span>
+            <span class="ing-note" id="privacyNote" data-text="privacyInline">Local only · never uploaded</span>
           </div>
         </section>
       </div>
     </div>
   </main>
 
-  <datalist id="panSizesIn">
-    <option value="4"></option>
-    <option value="5"></option>
-    <option value="6"></option>
-    <option value="7"></option>
-    <option value="8"></option>
-    <option value="9"></option>
-    <option value="10"></option>
-    <option value="12"></option>
-    <option value="14"></option>
-    <option value="16"></option>
-  </datalist>
-  <datalist id="panSizesCm">
-    <option value="12"></option>
-    <option value="15"></option>
-    <option value="18"></option>
-    <option value="20"></option>
-    <option value="22"></option>
-    <option value="24"></option>
-    <option value="26"></option>
-    <option value="28"></option>
-    <option value="30"></option>
-    <option value="32"></option>
-  </datalist>
-
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
     <span id="toastText"></span>
     <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
   </div>

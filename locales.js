@@ -57,7 +57,7 @@ const messages = {
     "share": "Share",
     "dragHint": "Drag the rim handle on the drafting sheet to resize directly.",
     "ingredientsTitle": "Recipe scaler (g)",
-    "copyRecipe": "Copy",
+    "copyRecipe": "Copy recipe",
     "resetRecipe": "Reset",
     "colName": "Ingredient",
     "colOriginal": "Orig (g)",
@@ -85,7 +85,9 @@ const messages = {
     "defFlour": "Flour",
     "defSugar": "Sugar",
     "defEggs": "Eggs",
-    "defMilk": "Milk"
+    "defMilk": "Milk",
+    "totalWeight": "Total",
+    "perPanSplit": "Per pan (÷{n}): {w} g"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -143,7 +145,7 @@ const messages = {
     "share": "分享",
     "dragHint": "直接拖拉描圖紙邊緣的圓點，即可等比例縮放尺寸。",
     "ingredientsTitle": "食材克數同步換算（g）",
-    "copyRecipe": "拷貝配方",
+    "copyRecipe": "複製換算配方",
     "resetRecipe": "重設預設",
     "colName": "食材",
     "colOriginal": "原克數",
@@ -171,7 +173,9 @@ const messages = {
     "defFlour": "低筋麵粉",
     "defSugar": "細砂糖",
     "defEggs": "全蛋",
-    "defMilk": "牛奶"
+    "defMilk": "牛奶",
+    "totalWeight": "合計",
+    "perPanSplit": "每模均分（÷{n}）：{w} g"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -229,7 +233,7 @@ const messages = {
     "share": "分享",
     "dragHint": "直接拖动描图纸边缘的圆点，即可等比例缩放尺寸。",
     "ingredientsTitle": "食材克数同步换算（g）",
-    "copyRecipe": "复制配方",
+    "copyRecipe": "复制换算配方",
     "resetRecipe": "恢复默认",
     "colName": "食材",
     "colOriginal": "原克数",
@@ -257,7 +261,9 @@ const messages = {
     "defFlour": "低筋面粉",
     "defSugar": "细砂糖",
     "defEggs": "全蛋",
-    "defMilk": "牛奶"
+    "defMilk": "牛奶",
+    "totalWeight": "合计",
+    "perPanSplit": "每模均分（÷{n}）：{w} g"
   },
   "ja": {
     "name": "日本語",
@@ -343,7 +349,9 @@ const messages = {
     "defFlour": "薄力粉",
     "defSugar": "砂糖",
     "defEggs": "卵",
-    "defMilk": "牛乳"
+    "defMilk": "牛乳",
+    "totalWeight": "合計",
+    "perPanSplit": "1台あたり（÷{n}）：{w} g"
   },
   "ko": {
     "name": "한국어",
@@ -429,7 +437,9 @@ const messages = {
     "defFlour": "밀가루",
     "defSugar": "설탕",
     "defEggs": "달걀",
-    "defMilk": "우유"
+    "defMilk": "우유",
+    "totalWeight": "합계",
+    "perPanSplit": "틀당 (÷{n}): {w} g"
   },
   "es": {
     "name": "Español",
@@ -515,7 +525,9 @@ const messages = {
     "defFlour": "Harina",
     "defSugar": "Azúcar",
     "defEggs": "Huevos",
-    "defMilk": "Leche"
+    "defMilk": "Leche",
+    "totalWeight": "Total",
+    "perPanSplit": "Por molde (÷{n}): {w} g"
   },
   "pt": {
     "name": "Português",
@@ -601,7 +613,9 @@ const messages = {
     "defFlour": "Farinha",
     "defSugar": "Açúcar",
     "defEggs": "Ovos",
-    "defMilk": "Leite"
+    "defMilk": "Leite",
+    "totalWeight": "Total",
+    "perPanSplit": "Por forma (÷{n}): {w} g"
   },
   "fr": {
     "name": "Français",
@@ -687,7 +701,9 @@ const messages = {
     "defFlour": "Farine",
     "defSugar": "Sucre",
     "defEggs": "Œufs",
-    "defMilk": "Lait"
+    "defMilk": "Lait",
+    "totalWeight": "Total",
+    "perPanSplit": "Par moule (÷{n}) : {w} g"
   },
   "de": {
     "name": "Deutsch",
@@ -773,7 +789,9 @@ const messages = {
     "defFlour": "Mehl",
     "defSugar": "Zucker",
     "defEggs": "Eier",
-    "defMilk": "Milch"
+    "defMilk": "Milch",
+    "totalWeight": "Gesamt",
+    "perPanSplit": "Pro Form (÷{n}): {w} g"
   },
   "it": {
     "name": "Italiano",
@@ -859,7 +877,9 @@ const messages = {
     "defFlour": "Farina",
     "defSugar": "Zucchero",
     "defEggs": "Uova",
-    "defMilk": "Latte"
+    "defMilk": "Latte",
+    "totalWeight": "Totale",
+    "perPanSplit": "Per teglia (÷{n}): {w} g"
   },
   "ru": {
     "name": "Русский",
@@ -945,7 +965,9 @@ const messages = {
     "defFlour": "Мука",
     "defSugar": "Сахар",
     "defEggs": "Яйца",
-    "defMilk": "Молоко"
+    "defMilk": "Молоко",
+    "totalWeight": "Итого",
+    "perPanSplit": "На форму (÷{n}): {w} g"
   },
   "tr": {
     "name": "Türkçe",
@@ -1031,7 +1053,9 @@ const messages = {
     "defFlour": "Un",
     "defSugar": "Şeker",
     "defEggs": "Yumurta",
-    "defMilk": "Süt"
+    "defMilk": "Süt",
+    "totalWeight": "Toplam",
+    "perPanSplit": "Kalıp başına (÷{n}): {w} g"
   },
   "ar": {
     "name": "العربية",
@@ -1117,7 +1141,9 @@ const messages = {
     "defFlour": "دقيق",
     "defSugar": "سكر",
     "defEggs": "بيض",
-    "defMilk": "حليب"
+    "defMilk": "حليب",
+    "totalWeight": "الإجمالي",
+    "perPanSplit": "لكل قالب (÷{n}): {w} g"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1203,7 +1229,9 @@ const messages = {
     "defFlour": "मैदा",
     "defSugar": "चीनी",
     "defEggs": "अंडे",
-    "defMilk": "दूध"
+    "defMilk": "दूध",
+    "totalWeight": "कुल",
+    "perPanSplit": "प्रति पैन (÷{n}): {w} g"
   },
   "bn": {
     "name": "বাংলা",
@@ -1289,7 +1317,9 @@ const messages = {
     "defFlour": "ময়দা",
     "defSugar": "চিনি",
     "defEggs": "ডিম",
-    "defMilk": "দুধ"
+    "defMilk": "দুধ",
+    "totalWeight": "মোট",
+    "perPanSplit": "প্রতি প্যানে (÷{n}): {w} g"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1375,7 +1405,9 @@ const messages = {
     "defFlour": "Tepung",
     "defSugar": "Gula",
     "defEggs": "Telur",
-    "defMilk": "Susu"
+    "defMilk": "Susu",
+    "totalWeight": "Total",
+    "perPanSplit": "Per loyang (÷{n}): {w} g"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1461,7 +1493,9 @@ const messages = {
     "defFlour": "Bột mì",
     "defSugar": "Đường",
     "defEggs": "Trứng",
-    "defMilk": "Sữa"
+    "defMilk": "Sữa",
+    "totalWeight": "Tổng",
+    "perPanSplit": "Mỗi khuôn (÷{n}): {w} g"
   },
   "th": {
     "name": "ไทย",
@@ -1547,7 +1581,9 @@ const messages = {
     "defFlour": "แป้งสาลี",
     "defSugar": "น้ำตาล",
     "defEggs": "ไข่",
-    "defMilk": "นม"
+    "defMilk": "นม",
+    "totalWeight": "รวม",
+    "perPanSplit": "ต่อถาด (÷{n}): {w} g"
   }
 };
 

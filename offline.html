@@ -252,8 +252,8 @@ summary:focus-visible,
 }
 
 .preset-chip {
-  min-height: 38px;
-  padding: 6px 12px;
+  min-height: var(--tap-min);
+  padding: 6px 13px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: var(--surface);
@@ -262,6 +262,7 @@ summary:focus-visible,
   color: var(--ink);
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -344,6 +345,10 @@ summary:focus-visible,
 .drag-hit:hover + .drag-knob,
 .drag-hit.dragging + .drag-knob {
   stroke-width: 3;
+}
+
+.mobile-stage-bar {
+  display: none;
 }
 
 .legend {
@@ -522,6 +527,11 @@ summary:focus-visible,
   border-color: var(--accent-hover);
 }
 
+/* Mobile pan editor tabs (hidden on >=560px) */
+.pan-tabs {
+  display: none;
+}
+
 /* Pan dimension cards */
 .pans-grid {
   display: grid;
@@ -578,8 +588,8 @@ summary:focus-visible,
 }
 
 .unit-btn {
-  min-width: 38px;
-  min-height: 36px;
+  min-width: 40px;
+  min-height: 38px;
   padding: 2px 8px;
   border: 0;
   border-radius: 7px;
@@ -668,7 +678,7 @@ summary:focus-visible,
 }
 
 .step-btn {
-  min-width: 40px;
+  min-width: var(--tap-min);
   min-height: var(--tap-min);
   padding: 0;
   border: 0;
@@ -780,10 +790,10 @@ summary:focus-visible,
 }
 
 .text-btn {
-  min-height: 38px;
-  padding: 4px 10px;
+  min-height: 40px;
+  padding: 6px 11px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 9px;
   background: transparent;
   color: var(--ink);
   display: inline-flex;
@@ -792,11 +802,23 @@ summary:focus-visible,
   font-size: 0.84rem;
   font-weight: 550;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .text-btn:hover {
   background: var(--surface-alt);
   border-color: var(--line);
+}
+
+.copy-recipe-btn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.copy-recipe-btn:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 .muted-btn {
@@ -805,7 +827,7 @@ summary:focus-visible,
 
 .ing-cols {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 4.8rem 4.7rem 38px;
+  grid-template-columns: minmax(0, 1fr) 4.8rem 4.7rem 44px;
   gap: 6px;
   padding: 0 2px;
   font-size: 0.76rem;
@@ -828,7 +850,7 @@ summary:focus-visible,
 
 .ing-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 4.8rem 4.7rem 38px;
+  grid-template-columns: minmax(0, 1fr) 4.8rem 4.7rem 44px;
   gap: 6px;
   align-items: center;
   min-width: 0;
@@ -869,7 +891,7 @@ summary:focus-visible,
 }
 
 .ing-del-btn {
-  min-width: 38px;
+  min-width: var(--tap-min);
   min-height: var(--tap-min);
   padding: 0;
   border: 0;
@@ -886,6 +908,45 @@ summary:focus-visible,
 .ing-del-btn:hover {
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+.ing-total-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.8rem 4.7rem 44px;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 2px 4px;
+  border-top: 1px solid var(--line);
+  font-size: 0.86rem;
+}
+
+.ing-total-label {
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.ing-total-orig {
+  text-align: end;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ing-total-scaled {
+  text-align: end;
+  color: var(--accent);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ing-per-pan {
+  align-self: flex-end;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .ing-foot {
@@ -922,11 +983,12 @@ summary:focus-visible,
   color: var(--muted);
 }
 
-/* Toast with optional Undo (no layout shift) */
+/* Toast with optional Undo (R098 Top Layer popover, no layout shift) */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  inset: auto auto max(18px, env(safe-area-inset-bottom, 0px)) 50%;
+  margin: 0;
+  border: 0;
   transform: translateX(-50%);
   z-index: 40;
   background: var(--ink);
@@ -941,6 +1003,10 @@ summary:focus-visible,
   width: max-content;
   max-width: calc(100vw - 24px);
   white-space: nowrap;
+}
+
+.toast:popover-open {
+  display: flex;
 }
 
 .toast-undo {
@@ -1220,6 +1286,125 @@ pre {
   font-size: 0.78rem;
 }
 
+/* Mobile compact sticky preview & segmented pan tabs (<560px) */
+@media (max-width: 559px) {
+  .presets {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .presets::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stage-column {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 12;
+    background: var(--bg);
+    padding: 4px 0 8px;
+    gap: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .stage-svg {
+    max-height: 176px;
+    width: 100%;
+  }
+
+  .mobile-stage-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    min-width: 0;
+  }
+
+  .mobile-stage-ratio {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .mobile-stage-summary {
+    margin-inline-start: auto;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .legend,
+  .stage-hint {
+    display: none;
+  }
+
+  .pan-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 4px;
+    background: var(--surface-alt);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .pan-tab {
+    min-height: var(--tap-min);
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    min-width: 0;
+  }
+
+  .pan-tab.active {
+    background: var(--surface);
+    border-color: var(--line-strong);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(43, 41, 38, 0.06);
+  }
+
+  .pan-tab[id="panTabTarget"].active {
+    border-color: #d9b8ae;
+    color: var(--accent);
+  }
+
+  .pan-tab-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pan-tab-val {
+    font-size: 0.78rem;
+    opacity: 0.82;
+    white-space: nowrap;
+  }
+
+  .pans-grid[data-active-tab="orig"] .pan-target,
+  .pans-grid[data-active-tab="target"] .pan-orig {
+    display: none;
+  }
+}
+
 /* Mobile refinements */
 @media (max-width: 480px) {
   .topbar {
@@ -1233,7 +1418,11 @@ pre {
   }
 
   .hero-card {
-    padding: 12px 14px;
+    padding: 10px 12px;
+  }
+
+  .hero-number {
+    font-size: 2rem;
   }
 
   .hero-actions {
@@ -1242,11 +1431,6 @@ pre {
 
   .hero-actions .action-btn {
     flex: 1;
-  }
-
-  .legend {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
   }
 }
 
@@ -1271,7 +1455,7 @@ pre {
       <div class="brand">
         <h1 id="appTitle" data-text="appName">Pan Scale</h1>
         <span class="version-line" dir="ltr">
-          <span id="version">v001 · Beta</span>
+          <span id="version">v002 · Beta</span>
           <span class="author-tag">by TaiOne</span>
         </span>
       </div>
@@ -1289,10 +1473,9 @@ pre {
 
     <div class="presets" role="group" aria-label="Presets" id="presetBar">
       <button type="button" class="preset-chip" data-preset="6to8" id="preset6to8">6″ → 8″</button>
-      <button type="button" class="preset-chip" data-preset="8to6" id="preset8to6">8″ → 6″</button>
       <button type="button" class="preset-chip" data-preset="pizza" id="presetPizza">12″ vs 2×9″</button>
       <button type="button" class="preset-chip" data-preset="r2s" id="presetR2S"><span>8″</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle></svg><span>→ 8″</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1"></rect></svg></button>
-      <button type="button" class="preset-chip" data-preset="loaf" id="presetLoaf"><span>6″</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle></svg><span>→ 18×8</span><svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1" y="2.5" width="14" height="7" rx="1"></rect></svg></button>
+      <button type="button" class="preset-chip" data-preset="loaf" id="presetLoaf"><span>6″</span><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6" cy="6" r="4.5"></circle></svg><span>→ 18×8 cm</span><svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1" y="2.5" width="14" height="7" rx="1"></rect></svg></button>
     </div>
 
     <div class="workspace">
@@ -1314,6 +1497,12 @@ pre {
             <g id="stageScaleBar"></g>
             <g id="stageHandles"></g>
           </svg>
+        </div>
+
+        <div class="mobile-stage-bar" aria-live="polite">
+          <span class="mobile-stage-ratio tabular" id="mobileMultiplier" dir="ltr">×1.78</span>
+          <span class="hero-badge tabular" id="mobileDelta">+78%</span>
+          <span class="mobile-stage-summary tabular" id="mobileSummary" dir="ltr">⌀ 6″ → ⌀ 8″</span>
         </div>
 
         <div class="legend" aria-live="polite">
@@ -1349,7 +1538,7 @@ pre {
               </svg>
               <span data-text="swap">Swap</span>
             </button>
-            <button id="shareBtn" type="button" class="action-btn action-primary" aria-label="Share comparison link">
+            <button id="shareBtn" type="button" class="action-btn" aria-label="Share comparison link">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 15V4"></path>
                 <path d="M8 8l4-4 4 4"></path>
@@ -1360,7 +1549,20 @@ pre {
           </div>
         </section>
 
-        <section class="pans-grid" aria-label="Pan dimensions">
+        <div class="pan-tabs" role="tablist" aria-label="Pan editor">
+          <button type="button" id="panTabOrig" class="pan-tab active" role="tab" aria-selected="true">
+            <span class="swatch swatch-orig" aria-hidden="true"></span>
+            <span class="pan-tab-label" data-text="originalPan">Original pan</span>
+            <span class="pan-tab-val tabular" id="panTabOrigVal" dir="ltr">⌀ 6″</span>
+          </button>
+          <button type="button" id="panTabTarget" class="pan-tab" role="tab" aria-selected="false">
+            <span class="swatch swatch-target" aria-hidden="true"></span>
+            <span class="pan-tab-label" data-text="targetPan">Target pan</span>
+            <span class="pan-tab-val tabular" id="panTabTargetVal" dir="ltr">⌀ 8″</span>
+          </button>
+        </div>
+
+        <section class="pans-grid" id="pansGrid" data-active-tab="orig" aria-label="Pan dimensions">
           <article class="pan-card pan-orig" data-side="orig">
             <div class="pan-card-head">
               <span class="pan-title">
@@ -1393,7 +1595,7 @@ pre {
                 <span class="field-label" data-text="diameter">Diameter</span>
                 <div class="stepper" dir="ltr">
                   <button type="button" id="origDMinus" class="step-btn" aria-label="Decrease original diameter">−</button>
-                  <input id="origDInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120" list="panSizesIn">
+                  <input id="origDInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120">
                   <button type="button" id="origDPlus" class="step-btn" aria-label="Increase original diameter">+</button>
                 </div>
               </label>
@@ -1468,7 +1670,7 @@ pre {
                 <span class="field-label" data-text="diameter">Diameter</span>
                 <div class="stepper" dir="ltr">
                   <button type="button" id="targetDMinus" class="step-btn" aria-label="Decrease target diameter">−</button>
-                  <input id="targetDInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120" list="panSizesIn">
+                  <input id="targetDInput" class="num-input tabular" type="number" inputmode="decimal" step="0.5" min="1" max="120">
                   <button type="button" id="targetDPlus" class="step-btn" aria-label="Increase target diameter">+</button>
                 </div>
               </label>
@@ -1523,12 +1725,12 @@ pre {
           <div class="ing-head">
             <h2 id="ingredientsTitle" data-text="ingredientsTitle">Recipe scaler (g)</h2>
             <div class="ing-head-actions">
-              <button id="copyRecipeBtn" type="button" class="text-btn">
+              <button id="copyRecipeBtn" type="button" class="text-btn copy-recipe-btn">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="9" y="9" width="11" height="11" rx="2"></rect>
                   <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                 </svg>
-                <span data-text="copyRecipe">Copy</span>
+                <span data-text="copyRecipe">Copy recipe</span>
               </button>
               <button id="resetRecipeBtn" type="button" class="text-btn muted-btn" data-text="resetRecipe">Reset</button>
             </div>
@@ -1542,44 +1744,27 @@ pre {
           </div>
           <ul id="ingredientList" class="ing-list"></ul>
 
+          <div id="ingTotalRow" class="ing-total-row">
+            <span class="ing-total-label" data-text="totalWeight">Total</span>
+            <span id="ingTotalOrig" class="ing-total-orig tabular" dir="ltr">390 g</span>
+            <output id="ingTotalScaled" class="ing-total-scaled tabular" dir="ltr">694 g</output>
+            <span></span>
+          </div>
+          <div id="ingPerPanNote" class="ing-per-pan tabular" hidden></div>
+
           <div class="ing-foot">
             <button id="addIngBtn" type="button" class="add-ing-btn">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
               <span data-text="addIngredient">Add ingredient</span>
             </button>
-            <span class="ing-note" id="roundingSummary" data-text="privacyInline">Local only · never uploaded</span>
+            <span class="ing-note" id="privacyNote" data-text="privacyInline">Local only · never uploaded</span>
           </div>
         </section>
       </div>
     </div>
   </main>
 
-  <datalist id="panSizesIn">
-    <option value="4"></option>
-    <option value="5"></option>
-    <option value="6"></option>
-    <option value="7"></option>
-    <option value="8"></option>
-    <option value="9"></option>
-    <option value="10"></option>
-    <option value="12"></option>
-    <option value="14"></option>
-    <option value="16"></option>
-  </datalist>
-  <datalist id="panSizesCm">
-    <option value="12"></option>
-    <option value="15"></option>
-    <option value="18"></option>
-    <option value="20"></option>
-    <option value="22"></option>
-    <option value="24"></option>
-    <option value="26"></option>
-    <option value="28"></option>
-    <option value="30"></option>
-    <option value="32"></option>
-  </datalist>
-
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
     <span id="toastText"></span>
     <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
   </div>
@@ -1636,7 +1821,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1698,7 +1883,7 @@ const messages = {
     "share": "Share",
     "dragHint": "Drag the rim handle on the drafting sheet to resize directly.",
     "ingredientsTitle": "Recipe scaler (g)",
-    "copyRecipe": "Copy",
+    "copyRecipe": "Copy recipe",
     "resetRecipe": "Reset",
     "colName": "Ingredient",
     "colOriginal": "Orig (g)",
@@ -1726,7 +1911,9 @@ const messages = {
     "defFlour": "Flour",
     "defSugar": "Sugar",
     "defEggs": "Eggs",
-    "defMilk": "Milk"
+    "defMilk": "Milk",
+    "totalWeight": "Total",
+    "perPanSplit": "Per pan (÷{n}): {w} g"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1784,7 +1971,7 @@ const messages = {
     "share": "分享",
     "dragHint": "直接拖拉描圖紙邊緣的圓點，即可等比例縮放尺寸。",
     "ingredientsTitle": "食材克數同步換算（g）",
-    "copyRecipe": "拷貝配方",
+    "copyRecipe": "複製換算配方",
     "resetRecipe": "重設預設",
     "colName": "食材",
     "colOriginal": "原克數",
@@ -1812,7 +1999,9 @@ const messages = {
     "defFlour": "低筋麵粉",
     "defSugar": "細砂糖",
     "defEggs": "全蛋",
-    "defMilk": "牛奶"
+    "defMilk": "牛奶",
+    "totalWeight": "合計",
+    "perPanSplit": "每模均分（÷{n}）：{w} g"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1870,7 +2059,7 @@ const messages = {
     "share": "分享",
     "dragHint": "直接拖动描图纸边缘的圆点，即可等比例缩放尺寸。",
     "ingredientsTitle": "食材克数同步换算（g）",
-    "copyRecipe": "复制配方",
+    "copyRecipe": "复制换算配方",
     "resetRecipe": "恢复默认",
     "colName": "食材",
     "colOriginal": "原克数",
@@ -1898,7 +2087,9 @@ const messages = {
     "defFlour": "低筋面粉",
     "defSugar": "细砂糖",
     "defEggs": "全蛋",
-    "defMilk": "牛奶"
+    "defMilk": "牛奶",
+    "totalWeight": "合计",
+    "perPanSplit": "每模均分（÷{n}）：{w} g"
   },
   "ja": {
     "name": "日本語",
@@ -1984,7 +2175,9 @@ const messages = {
     "defFlour": "薄力粉",
     "defSugar": "砂糖",
     "defEggs": "卵",
-    "defMilk": "牛乳"
+    "defMilk": "牛乳",
+    "totalWeight": "合計",
+    "perPanSplit": "1台あたり（÷{n}）：{w} g"
   },
   "ko": {
     "name": "한국어",
@@ -2070,7 +2263,9 @@ const messages = {
     "defFlour": "밀가루",
     "defSugar": "설탕",
     "defEggs": "달걀",
-    "defMilk": "우유"
+    "defMilk": "우유",
+    "totalWeight": "합계",
+    "perPanSplit": "틀당 (÷{n}): {w} g"
   },
   "es": {
     "name": "Español",
@@ -2156,7 +2351,9 @@ const messages = {
     "defFlour": "Harina",
     "defSugar": "Azúcar",
     "defEggs": "Huevos",
-    "defMilk": "Leche"
+    "defMilk": "Leche",
+    "totalWeight": "Total",
+    "perPanSplit": "Por molde (÷{n}): {w} g"
   },
   "pt": {
     "name": "Português",
@@ -2242,7 +2439,9 @@ const messages = {
     "defFlour": "Farinha",
     "defSugar": "Açúcar",
     "defEggs": "Ovos",
-    "defMilk": "Leite"
+    "defMilk": "Leite",
+    "totalWeight": "Total",
+    "perPanSplit": "Por forma (÷{n}): {w} g"
   },
   "fr": {
     "name": "Français",
@@ -2328,7 +2527,9 @@ const messages = {
     "defFlour": "Farine",
     "defSugar": "Sucre",
     "defEggs": "Œufs",
-    "defMilk": "Lait"
+    "defMilk": "Lait",
+    "totalWeight": "Total",
+    "perPanSplit": "Par moule (÷{n}) : {w} g"
   },
   "de": {
     "name": "Deutsch",
@@ -2414,7 +2615,9 @@ const messages = {
     "defFlour": "Mehl",
     "defSugar": "Zucker",
     "defEggs": "Eier",
-    "defMilk": "Milch"
+    "defMilk": "Milch",
+    "totalWeight": "Gesamt",
+    "perPanSplit": "Pro Form (÷{n}): {w} g"
   },
   "it": {
     "name": "Italiano",
@@ -2500,7 +2703,9 @@ const messages = {
     "defFlour": "Farina",
     "defSugar": "Zucchero",
     "defEggs": "Uova",
-    "defMilk": "Latte"
+    "defMilk": "Latte",
+    "totalWeight": "Totale",
+    "perPanSplit": "Per teglia (÷{n}): {w} g"
   },
   "ru": {
     "name": "Русский",
@@ -2586,7 +2791,9 @@ const messages = {
     "defFlour": "Мука",
     "defSugar": "Сахар",
     "defEggs": "Яйца",
-    "defMilk": "Молоко"
+    "defMilk": "Молоко",
+    "totalWeight": "Итого",
+    "perPanSplit": "На форму (÷{n}): {w} g"
   },
   "tr": {
     "name": "Türkçe",
@@ -2672,7 +2879,9 @@ const messages = {
     "defFlour": "Un",
     "defSugar": "Şeker",
     "defEggs": "Yumurta",
-    "defMilk": "Süt"
+    "defMilk": "Süt",
+    "totalWeight": "Toplam",
+    "perPanSplit": "Kalıp başına (÷{n}): {w} g"
   },
   "ar": {
     "name": "العربية",
@@ -2758,7 +2967,9 @@ const messages = {
     "defFlour": "دقيق",
     "defSugar": "سكر",
     "defEggs": "بيض",
-    "defMilk": "حليب"
+    "defMilk": "حليب",
+    "totalWeight": "الإجمالي",
+    "perPanSplit": "لكل قالب (÷{n}): {w} g"
   },
   "hi": {
     "name": "हिन्दी",
@@ -2844,7 +3055,9 @@ const messages = {
     "defFlour": "मैदा",
     "defSugar": "चीनी",
     "defEggs": "अंडे",
-    "defMilk": "दूध"
+    "defMilk": "दूध",
+    "totalWeight": "कुल",
+    "perPanSplit": "प्रति पैन (÷{n}): {w} g"
   },
   "bn": {
     "name": "বাংলা",
@@ -2930,7 +3143,9 @@ const messages = {
     "defFlour": "ময়দা",
     "defSugar": "চিনি",
     "defEggs": "ডিম",
-    "defMilk": "দুধ"
+    "defMilk": "দুধ",
+    "totalWeight": "মোট",
+    "perPanSplit": "প্রতি প্যানে (÷{n}): {w} g"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -3016,7 +3231,9 @@ const messages = {
     "defFlour": "Tepung",
     "defSugar": "Gula",
     "defEggs": "Telur",
-    "defMilk": "Susu"
+    "defMilk": "Susu",
+    "totalWeight": "Total",
+    "perPanSplit": "Per loyang (÷{n}): {w} g"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -3102,7 +3319,9 @@ const messages = {
     "defFlour": "Bột mì",
     "defSugar": "Đường",
     "defEggs": "Trứng",
-    "defMilk": "Sữa"
+    "defMilk": "Sữa",
+    "totalWeight": "Tổng",
+    "perPanSplit": "Mỗi khuôn (÷{n}): {w} g"
   },
   "th": {
     "name": "ไทย",
@@ -3188,7 +3407,9 @@ const messages = {
     "defFlour": "แป้งสาลี",
     "defSugar": "น้ำตาล",
     "defEggs": "ไข่",
-    "defMilk": "นม"
+    "defMilk": "นม",
+    "totalWeight": "รวม",
+    "perPanSplit": "ต่อถาด (÷{n}): {w} g"
   }
 };
 
@@ -3233,28 +3454,19 @@ const LIMITS = {
 const PRESETS = {
   '6to8': {
     orig: { shape: 'round', unit: 'in', d: 6, w: 6, l: 8, h: 3, count: 1 },
-    target: { shape: 'round', unit: 'in', d: 8, w: 8, l: 10, h: 3, count: 1 },
-    useDepth: false
-  },
-  '8to6': {
-    orig: { shape: 'round', unit: 'in', d: 8, w: 8, l: 10, h: 3, count: 1 },
-    target: { shape: 'round', unit: 'in', d: 6, w: 6, l: 8, h: 3, count: 1 },
-    useDepth: false
+    target: { shape: 'round', unit: 'in', d: 8, w: 8, l: 10, h: 3, count: 1 }
   },
   pizza: {
     orig: { shape: 'round', unit: 'in', d: 12, w: 12, l: 12, h: 1, count: 1 },
-    target: { shape: 'round', unit: 'in', d: 9, w: 9, l: 9, h: 1, count: 2 },
-    useDepth: false
+    target: { shape: 'round', unit: 'in', d: 9, w: 9, l: 9, h: 1, count: 2 }
   },
   r2s: {
     orig: { shape: 'round', unit: 'in', d: 8, w: 8, l: 8, h: 3, count: 1 },
-    target: { shape: 'square', unit: 'in', d: 8, w: 8, l: 8, h: 3, count: 1 },
-    useDepth: false
+    target: { shape: 'square', unit: 'in', d: 8, w: 8, l: 8, h: 3, count: 1 }
   },
   loaf: {
     orig: { shape: 'round', unit: 'in', d: 6, w: 6, l: 6, h: 3, count: 1 },
-    target: { shape: 'rect', unit: 'cm', d: 18, w: 18, l: 8, h: 7, count: 1 },
-    useDepth: false
+    target: { shape: 'rect', unit: 'cm', d: 18, w: 18, l: 8, h: 7, count: 1 }
   }
 };
 
@@ -3280,6 +3492,7 @@ function defaultState() {
 }
 
 let isDragging = false;
+let dragScaleRef = null;
 let loadedFromHash = false;
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
 try {
@@ -3341,7 +3554,8 @@ function sanitizePan(raw, fallback) {
 }
 
 function sanitizeIngredients(raw) {
-  if (!Array.isArray(raw) || raw.length === 0) return { list: defaultIngredients(), nextId: 5 };
+  if (!Array.isArray(raw)) return { list: defaultIngredients(), nextId: 5 };
+  if (raw.length === 0) return { list: [], nextId: 1 };
   const list = [];
   let maxId = 0;
   for (const item of raw.slice(0, 40)) {
@@ -3353,7 +3567,6 @@ function sanitizeIngredients(raw) {
     const amount = Number(trimNum(clamp(item.amount, 0, 99999, 0), 1));
     list.push({ id, key, name, amount });
   }
-  if (!list.length) return { list: defaultIngredients(), nextId: 5 };
   return { list, nextId: maxId + 1 };
 }
 
@@ -3681,7 +3894,8 @@ function renderStage() {
   const padBottom = 44;
   const availW = STAGE_W - padX * 2;
   const availH = STAGE_H - padTop - padBottom;
-  const pxPerCm = Math.min(availW / unionW, availH / unionH);
+  const fitPxPerCm = Math.min(availW / unionW, availH / unionH);
+  const pxPerCm = (isDragging && dragScaleRef) ? Math.min(dragScaleRef, fitPxPerCm) : fitPxPerCm;
   const centerX = STAGE_W / 2;
   const centerY = padTop + availH / 2;
 
@@ -3820,7 +4034,7 @@ function renderStage() {
     const hit = svgEl('circle', {
       cx: hx.toFixed(1),
       cy: hy.toFixed(1),
-      r: 19,
+      r: 26,
       fill: 'transparent',
       class: 'drag-hit' + (pan.shape === 'rect' ? ' diag' : ''),
       tabindex: 0,
@@ -3841,7 +4055,9 @@ function renderStage() {
       'pointer-events': 'none'
     });
 
-    hit.addEventListener('pointerdown', e => startDrag(e, side, ox, oy, hit));
+    const handleCmX = isTarget ? (ox + layout.pw / 2) : (ox - layout.pw / 2);
+    const handleCmY = pan.shape === 'rect' ? (oy + layout.ph / 2) : oy;
+    hit.addEventListener('pointerdown', e => startDrag(e, side, handleCmX, handleCmY, layout.pw, layout.ph, hit));
     hit.addEventListener('keydown', e => handleSliderKey(e, side));
     handlesG.append(hit, knob);
   }
@@ -3854,17 +4070,28 @@ function renderStage() {
   el('stageDesc').textContent = `${t.originalShort}: ${formatLegend(state.orig)} / ${t.targetShort}: ${formatLegend(state.target)}`;
 }
 
+function dimStep(pan, field) {
+  if (field === 'h') return 0.5;
+  return pan.unit === 'cm' ? 1 : 0.5;
+}
+
 function handleSliderKey(e, side) {
   const pan = state[side];
-  const step = 0.5;
+  const step = dimStep(pan, 'w');
   const lim = pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm;
+  let field = pan.shape === 'round' ? 'd' : 'w';
   let delta = 0;
-  if (e.key === 'ArrowRight' || e.key === 'ArrowUp') delta = step;
-  else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') delta = -step;
-  else return;
+  if (e.key === 'ArrowRight') delta = step;
+  else if (e.key === 'ArrowLeft') delta = -step;
+  else if (e.key === 'ArrowUp') {
+    if (pan.shape === 'rect') field = 'l';
+    delta = step;
+  } else if (e.key === 'ArrowDown') {
+    if (pan.shape === 'rect') field = 'l';
+    delta = -step;
+  } else return;
   e.preventDefault();
-  if (pan.shape === 'round') pan.d = clamp(roundTo(pan.d + delta, 0.5), lim.min, lim.max, pan.d);
-  else pan.w = clamp(roundTo(pan.w + delta, 0.5), lim.min, lim.max, pan.w);
+  pan[field] = Number(trimNum(clamp(roundTo(pan[field] + delta, step), lim.min, lim.max, pan[field]), 1));
   saveState();
   renderAll();
 }
@@ -3878,33 +4105,39 @@ function clientToSvg(clientX, clientY) {
   };
 }
 
-function startDrag(e, side, anchorOxCm, anchorOyCm, hitEl) {
+function startDrag(e, side, handleCmX, handleCmY, startPwCm, startPhCm, hitEl) {
   if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
   e.preventDefault();
   isDragging = true;
+  dragScaleRef = currentTransform.pxPerCm;
+  setActivePanTab(side);
   hitEl.classList.add('dragging');
   try { hitEl.setPointerCapture(e.pointerId); } catch {}
 
-  const startTransform = { ...currentTransform };
-  const anchorX = startTransform.cx + anchorOxCm * startTransform.pxPerCm;
-  const anchorY = startTransform.cy + anchorOyCm * startTransform.pxPerCm;
+  const startPt = clientToSvg(e.clientX, e.clientY);
+  const startPxPerCm = currentTransform.pxPerCm;
+  const isTarget = side === 'target';
   const pan = state[side];
   const lim = pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm;
+  const step = dimStep(pan, 'w');
+  // Ratio of outer handle offset from stage center to single-pan dimension (eliminates multi-pan drift)
+  const factorX = Math.max(0.5, Math.abs(handleCmX) / Math.max(1, startPwCm));
+  const factorY = Math.max(0.5, Math.abs(handleCmY) / Math.max(1, startPhCm));
 
   function onMove(ev) {
     const pt = clientToSvg(ev.clientX, ev.clientY);
-    const dxPx = Math.abs(pt.x - anchorX);
-    const dyPx = Math.abs(pt.y - anchorY);
-    const newWcm = Math.max(2, (dxPx * 2) / startTransform.pxPerCm);
-    const newHcm = Math.max(2, (dyPx * 2) / startTransform.pxPerCm);
+    const dxPx = (isTarget ? 1 : -1) * (pt.x - startPt.x);
+    const dyPx = pt.y - startPt.y;
+    const newWcm = Math.max(2, startPwCm + dxPx / (startPxPerCm * factorX));
+    const newHcm = Math.max(2, startPhCm + dyPx / (startPxPerCm * factorY));
 
     if (pan.shape === 'round') {
-      pan.d = Number(trimNum(clamp(roundTo(fromCm(newWcm, pan.unit), 0.5), lim.min, lim.max, pan.d), 1));
+      pan.d = Number(trimNum(clamp(roundTo(fromCm(newWcm, pan.unit), step), lim.min, lim.max, pan.d), 1));
     } else if (pan.shape === 'square') {
-      pan.w = Number(trimNum(clamp(roundTo(fromCm(newWcm, pan.unit), 0.5), lim.min, lim.max, pan.w), 1));
+      pan.w = Number(trimNum(clamp(roundTo(fromCm(newWcm, pan.unit), step), lim.min, lim.max, pan.w), 1));
     } else {
-      pan.w = Number(trimNum(clamp(roundTo(fromCm(newWcm, pan.unit), 0.5), lim.min, lim.max, pan.w), 1));
-      pan.l = Number(trimNum(clamp(roundTo(fromCm(newHcm, pan.unit), 0.5), lim.min, lim.max, pan.l), 1));
+      pan.w = Number(trimNum(clamp(roundTo(fromCm(newWcm, pan.unit), step), lim.min, lim.max, pan.w), 1));
+      pan.l = Number(trimNum(clamp(roundTo(fromCm(newHcm, pan.unit), step), lim.min, lim.max, pan.l), 1));
     }
     renderMetricsAndInputs();
     renderStage();
@@ -3912,6 +4145,7 @@ function startDrag(e, side, anchorOxCm, anchorOyCm, hitEl) {
 
   function endDrag() {
     isDragging = false;
+    dragScaleRef = null;
     hitEl.classList.remove('dragging');
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', endDrag);
@@ -3929,7 +4163,6 @@ function startDrag(e, side, anchorOxCm, anchorOyCm, hitEl) {
 function syncPresetHighlight() {
   const mapping = [
     ['preset6to8', '6to8'],
-    ['preset8to6', '8to6'],
     ['presetPizza', 'pizza'],
     ['presetR2S', 'r2s'],
     ['presetLoaf', 'loaf']
@@ -3942,7 +4175,7 @@ function syncPresetHighlight() {
   };
   for (const [id, key] of mapping) {
     const p = PRESETS[key];
-    const active = !state.useDepth && matchesPan(state.orig, p.orig) && matchesPan(state.target, p.target);
+    const active = matchesPan(state.orig, p.orig) && matchesPan(state.target, p.target);
     el(id).classList.toggle('active', active);
     el(id).setAttribute('aria-pressed', active ? 'true' : 'false');
   }
@@ -3951,9 +4184,9 @@ function syncPresetHighlight() {
 function syncSideControls(side) {
   const pan = state[side];
   const prefix = side === 'orig' ? 'orig' : 'target';
-  const listId = pan.unit === 'in' ? 'panSizesIn' : 'panSizesCm';
   const lim = pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm;
   const hLim = pan.unit === 'in' ? LIMITS.hIn : LIMITS.hCm;
+  const stepVal = String(dimStep(pan, 'w'));
 
   const isIn = pan.unit === 'in';
   el(prefix + 'UnitIn').classList.toggle('active', isIn);
@@ -3977,15 +4210,14 @@ function syncSideControls(side) {
   const wInput = el(prefix + 'WInput');
   const lInput = el(prefix + 'LInput');
   const hInput = el(prefix + 'HInput');
-  dInput.setAttribute('list', listId);
-  wInput.setAttribute('list', listId);
-  lInput.setAttribute('list', listId);
   for (const inp of [dInput, wInput, lInput]) {
     inp.min = lim.min;
     inp.max = lim.max;
+    inp.step = stepVal;
   }
   hInput.min = hLim.min;
   hInput.max = hLim.max;
+  hInput.step = '0.5';
 
   if (document.activeElement !== dInput) dInput.value = trimNum(pan.d, 1);
   if (document.activeElement !== wInput) wInput.value = trimNum(pan.w, 1);
@@ -4026,6 +4258,15 @@ function renderMetricsAndInputs() {
   el('origSummary').textContent = formatLegend(state.orig);
   el('targetSummary').textContent = formatLegend(state.target);
 
+  // Sync mobile sticky bar & pan editor tab summaries
+  el('mobileMultiplier').textContent = `×${ratio.toFixed(2)}`;
+  const mDelta = el('mobileDelta');
+  mDelta.className = badge.className;
+  mDelta.textContent = badge.textContent;
+  el('mobileSummary').textContent = `${formatDimLabel(state.orig)} → ${formatDimLabel(state.target)}`;
+  el('panTabOrigVal').textContent = formatDimLabel(state.orig);
+  el('panTabTargetVal').textContent = formatDimLabel(state.target);
+
   el('depthToggle').checked = state.useDepth;
   el('roundingSelect').value = state.rounding;
   el('origWidthLabel').textContent = state.orig.shape === 'rect' ? t.width : t.side;
@@ -4035,6 +4276,37 @@ function renderMetricsAndInputs() {
   syncSideControls('target');
   syncPresetHighlight();
   updateScaledOutputsOnly();
+}
+
+function updateIngredientTotals() {
+  const t = dict();
+  const totalRow = el('ingTotalRow');
+  const perPan = el('ingPerPanNote');
+  if (!state.ingredients.length) {
+    totalRow.hidden = true;
+    perPan.hidden = true;
+    return;
+  }
+  const ratio = currentRatio();
+  let sumOrig = 0;
+  let sumScaled = 0;
+  for (const item of state.ingredients) {
+    sumOrig += item.amount;
+    sumScaled += item.amount * ratio;
+  }
+  totalRow.hidden = false;
+  el('ingTotalOrig').textContent = `${trimNum(sumOrig, 1)} g`;
+  el('ingTotalScaled').textContent = `${formatWeight(sumScaled)} g`;
+
+  if (state.target.count > 1 && sumScaled > 0) {
+    const each = formatWeight(sumScaled / state.target.count);
+    perPan.textContent = (t.perPanSplit || 'Per pan (÷{n}): {w} g')
+      .replace('{n}', String(state.target.count))
+      .replace('{w}', each);
+    perPan.hidden = false;
+  } else {
+    perPan.hidden = true;
+  }
 }
 
 function updateScaledOutputsOnly() {
@@ -4048,6 +4320,7 @@ function updateScaledOutputsOnly() {
       out.textContent = formatWeight(item.amount * ratio) + ' g';
     }
   }
+  updateIngredientTotals();
 }
 
 function renderIngredients() {
@@ -4086,6 +4359,7 @@ function renderIngredients() {
       if (Number.isFinite(parsed) && parsed >= 0) {
         item.amount = clamp(parsed, 0, 99999, 0);
         out.textContent = formatWeight(item.amount * currentRatio()) + ' g';
+        updateIngredientTotals();
         saveState();
       }
     });
@@ -4117,6 +4391,7 @@ function renderIngredients() {
     li.append(nameInp, amtInp, out, delBtn);
     list.append(li);
   }
+  updateIngredientTotals();
 }
 
 function renderAll() {
@@ -4125,7 +4400,7 @@ function renderAll() {
   renderIngredients();
 }
 
-// Toast with optional Undo (no layout shift)
+// Toast with optional Undo (R098 Top Layer popover, safe fallback)
 let toastTimer = null;
 function showToast(msg, onUndo = null, duration = 1800) {
   const toast = el('toast');
@@ -4133,10 +4408,16 @@ function showToast(msg, onUndo = null, duration = 1800) {
   const undo = el('toastUndo');
   clearTimeout(toastTimer);
   txt.textContent = msg;
+  const hideToast = () => {
+    try {
+      if (toast.matches?.(':popover-open')) toast.hidePopover?.();
+    } catch {}
+    toast.hidden = true;
+  };
   if (onUndo) {
     undo.hidden = false;
     undo.onclick = () => {
-      toast.hidden = true;
+      hideToast();
       clearTimeout(toastTimer);
       onUndo();
     };
@@ -4145,10 +4426,30 @@ function showToast(msg, onUndo = null, duration = 1800) {
     undo.onclick = null;
   }
   toast.hidden = false;
-  toastTimer = setTimeout(() => {
-    toast.hidden = true;
-  }, duration);
+  try {
+    if (typeof toast.showPopover === 'function') {
+      if (toast.matches?.(':popover-open')) toast.hidePopover();
+      toast.showPopover();
+    }
+  } catch {}
+  toastTimer = setTimeout(hideToast, duration);
 }
+
+// Mobile segmented pan tabs
+function setActivePanTab(side) {
+  const grid = el('pansGrid');
+  if (!grid) return;
+  const targetSide = side === 'target' ? 'target' : 'orig';
+  grid.dataset.activeTab = targetSide;
+  const isOrig = targetSide === 'orig';
+  el('panTabOrig').classList.toggle('active', isOrig);
+  el('panTabOrig').setAttribute('aria-selected', isOrig ? 'true' : 'false');
+  el('panTabTarget').classList.toggle('active', !isOrig);
+  el('panTabTarget').setAttribute('aria-selected', !isOrig ? 'true' : 'false');
+}
+
+el('panTabOrig').onclick = () => setActivePanTab('orig');
+el('panTabTarget').onclick = () => setActivePanTab('target');
 
 // Explicit control bindings (every id literally referenced for static verification)
 function bindPreset(id, key) {
@@ -4156,13 +4457,11 @@ function bindPreset(id, key) {
     const p = PRESETS[key];
     state.orig = { ...p.orig };
     state.target = { ...p.target };
-    state.useDepth = p.useDepth;
     saveState();
     renderAll();
   };
 }
 bindPreset('preset6to8', '6to8');
-bindPreset('preset8to6', '8to6');
 bindPreset('presetPizza', 'pizza');
 bindPreset('presetR2S', 'r2s');
 bindPreset('presetLoaf', 'loaf');
@@ -4214,10 +4513,15 @@ el('targetShapeRound').onclick = () => setShape('target', 'round');
 el('targetShapeSquare').onclick = () => setShape('target', 'square');
 el('targetShapeRect').onclick = () => setShape('target', 'rect');
 
-function stepDim(side, field, delta) {
+function stepDim(side, field, dir) {
   const pan = state[side];
   const lim = field === 'h' ? (pan.unit === 'in' ? LIMITS.hIn : LIMITS.hCm) : (pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm);
-  pan[field] = Number(trimNum(clamp(roundTo(pan[field] + delta, 0.5), lim.min, lim.max, pan[field]), 1));
+  const step = dimStep(pan, field);
+  const cur = pan[field];
+  const next = dir > 0
+    ? Math.floor(cur / step + 1 + 1e-6) * step
+    : Math.ceil(cur / step - 1 - 1e-6) * step;
+  pan[field] = Number(trimNum(clamp(next, lim.min, lim.max, cur), 1));
   saveState();
   renderMetricsAndInputs();
   renderStage();
@@ -4227,50 +4531,60 @@ function bindDimInput(id, side, field) {
   const input = el(id);
   input.addEventListener('input', () => {
     const val = Number(input.value);
-    if (!Number.isFinite(val) || val <= 0) return;
+    if (!Number.isFinite(val)) return;
     const pan = state[side];
     const lim = field === 'h' ? (pan.unit === 'in' ? LIMITS.hIn : LIMITS.hCm) : (pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm);
-    pan[field] = clamp(val, lim.min, lim.max, pan[field]);
+    // Avoid snapping mid-keystroke (e.g. typing "1" on the way to "18" cm)
+    if (val < lim.min || val > lim.max) return;
+    pan[field] = val;
     saveState();
     renderMetricsAndInputs();
     renderStage();
   });
   input.addEventListener('change', () => {
     const pan = state[side];
+    const lim = field === 'h' ? (pan.unit === 'in' ? LIMITS.hIn : LIMITS.hCm) : (pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm);
+    const val = Number(input.value);
+    if (Number.isFinite(val) && val > 0) {
+      pan[field] = Number(trimNum(clamp(val, lim.min, lim.max, pan[field]), 1));
+      saveState();
+      renderMetricsAndInputs();
+      renderStage();
+    }
     input.value = trimNum(pan[field], 1);
   });
 }
 
-el('origDMinus').onclick = () => stepDim('orig', 'd', -0.5);
-el('origDPlus').onclick = () => stepDim('orig', 'd', 0.5);
+el('origDMinus').onclick = () => stepDim('orig', 'd', -1);
+el('origDPlus').onclick = () => stepDim('orig', 'd', 1);
 bindDimInput('origDInput', 'orig', 'd');
 
-el('origWMinus').onclick = () => stepDim('orig', 'w', -0.5);
-el('origWPlus').onclick = () => stepDim('orig', 'w', 0.5);
+el('origWMinus').onclick = () => stepDim('orig', 'w', -1);
+el('origWPlus').onclick = () => stepDim('orig', 'w', 1);
 bindDimInput('origWInput', 'orig', 'w');
 
-el('origLMinus').onclick = () => stepDim('orig', 'l', -0.5);
-el('origLPlus').onclick = () => stepDim('orig', 'l', 0.5);
+el('origLMinus').onclick = () => stepDim('orig', 'l', -1);
+el('origLPlus').onclick = () => stepDim('orig', 'l', 1);
 bindDimInput('origLInput', 'orig', 'l');
 
-el('origHMinus').onclick = () => stepDim('orig', 'h', -0.5);
-el('origHPlus').onclick = () => stepDim('orig', 'h', 0.5);
+el('origHMinus').onclick = () => stepDim('orig', 'h', -1);
+el('origHPlus').onclick = () => stepDim('orig', 'h', 1);
 bindDimInput('origHInput', 'orig', 'h');
 
-el('targetDMinus').onclick = () => stepDim('target', 'd', -0.5);
-el('targetDPlus').onclick = () => stepDim('target', 'd', 0.5);
+el('targetDMinus').onclick = () => stepDim('target', 'd', -1);
+el('targetDPlus').onclick = () => stepDim('target', 'd', 1);
 bindDimInput('targetDInput', 'target', 'd');
 
-el('targetWMinus').onclick = () => stepDim('target', 'w', -0.5);
-el('targetWPlus').onclick = () => stepDim('target', 'w', 0.5);
+el('targetWMinus').onclick = () => stepDim('target', 'w', -1);
+el('targetWPlus').onclick = () => stepDim('target', 'w', 1);
 bindDimInput('targetWInput', 'target', 'w');
 
-el('targetLMinus').onclick = () => stepDim('target', 'l', -0.5);
-el('targetLPlus').onclick = () => stepDim('target', 'l', 0.5);
+el('targetLMinus').onclick = () => stepDim('target', 'l', -1);
+el('targetLPlus').onclick = () => stepDim('target', 'l', 1);
 bindDimInput('targetLInput', 'target', 'l');
 
-el('targetHMinus').onclick = () => stepDim('target', 'h', -0.5);
-el('targetHPlus').onclick = () => stepDim('target', 'h', 0.5);
+el('targetHMinus').onclick = () => stepDim('target', 'h', -1);
+el('targetHPlus').onclick = () => stepDim('target', 'h', 1);
 bindDimInput('targetHInput', 'target', 'h');
 
 function stepCount(side, delta) {
@@ -4363,6 +4677,16 @@ el('copyRecipeBtn').onclick = async () => {
     const name = item.key ? t[item.key] : (item.name || t.newIngredient);
     return `${name}: ${formatWeight(item.amount * ratio)} g`;
   });
+  if (state.ingredients.length > 0) {
+    const sumScaled = state.ingredients.reduce((acc, x) => acc + x.amount * ratio, 0);
+    lines.push(`${t.totalWeight}: ${formatWeight(sumScaled)} g`);
+    if (state.target.count > 1 && sumScaled > 0) {
+      const each = formatWeight(sumScaled / state.target.count);
+      lines.push((t.perPanSplit || 'Per pan (÷{n}): {w} g')
+        .replace('{n}', String(state.target.count))
+        .replace('{w}', each));
+    }
+  }
   const ok = await copyText([header, ...lines].join('\n'));
   showToast(ok ? t.toastRecipeCopied : t.toastCopyFailed);
 };

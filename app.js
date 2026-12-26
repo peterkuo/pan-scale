@@ -20,28 +20,19 @@ const LIMITS = {
 const PRESETS = {
   '6to8': {
     orig: { shape: 'round', unit: 'in', d: 6, w: 6, l: 8, h: 3, count: 1 },
-    target: { shape: 'round', unit: 'in', d: 8, w: 8, l: 10, h: 3, count: 1 },
-    useDepth: false
-  },
-  '8to6': {
-    orig: { shape: 'round', unit: 'in', d: 8, w: 8, l: 10, h: 3, count: 1 },
-    target: { shape: 'round', unit: 'in', d: 6, w: 6, l: 8, h: 3, count: 1 },
-    useDepth: false
+    target: { shape: 'round', unit: 'in', d: 8, w: 8, l: 10, h: 3, count: 1 }
   },
   pizza: {
     orig: { shape: 'round', unit: 'in', d: 12, w: 12, l: 12, h: 1, count: 1 },
-    target: { shape: 'round', unit: 'in', d: 9, w: 9, l: 9, h: 1, count: 2 },
-    useDepth: false
+    target: { shape: 'round', unit: 'in', d: 9, w: 9, l: 9, h: 1, count: 2 }
   },
   r2s: {
     orig: { shape: 'round', unit: 'in', d: 8, w: 8, l: 8, h: 3, count: 1 },
-    target: { shape: 'square', unit: 'in', d: 8, w: 8, l: 8, h: 3, count: 1 },
-    useDepth: false
+    target: { shape: 'square', unit: 'in', d: 8, w: 8, l: 8, h: 3, count: 1 }
   },
   loaf: {
     orig: { shape: 'round', unit: 'in', d: 6, w: 6, l: 6, h: 3, count: 1 },
-    target: { shape: 'rect', unit: 'cm', d: 18, w: 18, l: 8, h: 7, count: 1 },
-    useDepth: false
+    target: { shape: 'rect', unit: 'cm', d: 18, w: 18, l: 8, h: 7, count: 1 }
   }
 };
 
@@ -67,6 +58,7 @@ function defaultState() {
 }
 
 let isDragging = false;
+let dragScaleRef = null;
 let loadedFromHash = false;
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
 try {
@@ -128,7 +120,8 @@ function sanitizePan(raw, fallback) {
 }
 
 function sanitizeIngredients(raw) {
-  if (!Array.isArray(raw) || raw.length === 0) return { list: defaultIngredients(), nextId: 5 };
+  if (!Array.isArray(raw)) return { list: defaultIngredients(), nextId: 5 };
+  if (raw.length === 0) return { list: [], nextId: 1 };
   const list = [];
   let maxId = 0;
   for (const item of raw.slice(0, 40)) {
@@ -140,7 +133,6 @@ function sanitizeIngredients(raw) {
     const amount = Number(trimNum(clamp(item.amount, 0, 99999, 0), 1));
     list.push({ id, key, name, amount });
   }
-  if (!list.length) return { list: defaultIngredients(), nextId: 5 };
   return { list, nextId: maxId + 1 };
 }
 
@@ -468,7 +460,8 @@ function renderStage() {
   const padBottom = 44;
   const availW = STAGE_W - padX * 2;
   const availH = STAGE_H - padTop - padBottom;
-  const pxPerCm = Math.min(availW / unionW, availH / unionH);
+  const fitPxPerCm = Math.min(availW / unionW, availH / unionH);
+  const pxPerCm = (isDragging && dragScaleRef) ? Math.min(dragScaleRef, fitPxPerCm) : fitPxPerCm;
   const centerX = STAGE_W / 2;
   const centerY = padTop + availH / 2;
 
@@ -607,7 +600,7 @@ function renderStage() {
     const hit = svgEl('circle', {
       cx: hx.toFixed(1),
       cy: hy.toFixed(1),
-      r: 19,
+      r: 26,
       fill: 'transparent',
       class: 'drag-hit' + (pan.shape === 'rect' ? ' diag' : ''),
       tabindex: 0,
@@ -628,7 +621,9 @@ function renderStage() {
       'pointer-events': 'none'
     });
 
-    hit.addEventListener('pointerdown', e => startDrag(e, side, ox, oy, hit));
+    const handleCmX = isTarget ? (ox + layout.pw / 2) : (ox - layout.pw / 2);
+    const handleCmY = pan.shape === 'rect' ? (oy + layout.ph / 2) : oy;
+    hit.addEventListener('pointerdown', e => startDrag(e, side, handleCmX, handleCmY, layout.pw, layout.ph, hit));
     hit.addEventListener('keydown', e => handleSliderKey(e, side));
     handlesG.append(hit, knob);
   }
@@ -641,17 +636,28 @@ function renderStage() {
   el('stageDesc').textContent = `${t.originalShort}: ${formatLegend(state.orig)} / ${t.targetShort}: ${formatLegend(state.target)}`;
 }
 
+function dimStep(pan, field) {
+  if (field === 'h') return 0.5;
+  return pan.unit === 'cm' ? 1 : 0.5;
+}
+
 function handleSliderKey(e, side) {
   const pan = state[side];
-  const step = 0.5;
+  const step = dimStep(pan, 'w');
   const lim = pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm;
+  let field = pan.shape === 'round' ? 'd' : 'w';
   let delta = 0;
-  if (e.key === 'ArrowRight' || e.key === 'ArrowUp') delta = step;
-  else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') delta = -step;
-  else return;
+  if (e.key === 'ArrowRight') delta = step;
+  else if (e.key === 'ArrowLeft') delta = -step;
+  else if (e.key === 'ArrowUp') {
+    if (pan.shape === 'rect') field = 'l';
+    delta = step;
+  } else if (e.key === 'ArrowDown') {
+    if (pan.shape === 'rect') field = 'l';
+    delta = -step;
+  } else return;
   e.preventDefault();
-  if (pan.shape === 'round') pan.d = clamp(roundTo(pan.d + delta, 0.5), lim.min, lim.max, pan.d);
-  else pan.w = clamp(roundTo(pan.w + delta, 0.5), lim.min, lim.max, pan.w);
+  pan[field] = Number(trimNum(clamp(roundTo(pan[field] + delta, step), lim.min, lim.max, pan[field]), 1));
   saveState();
   renderAll();
 }
@@ -665,33 +671,39 @@ function clientToSvg(clientX, clientY) {
   };
 }
 
-function startDrag(e, side, anchorOxCm, anchorOyCm, hitEl) {
+function startDrag(e, side, handleCmX, handleCmY, startPwCm, startPhCm, hitEl) {
   if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
   e.preventDefault();
   isDragging = true;
+  dragScaleRef = currentTransform.pxPerCm;
+  setActivePanTab(side);
   hitEl.classList.add('dragging');
   try { hitEl.setPointerCapture(e.pointerId); } catch {}
 
-  const startTransform = { ...currentTransform };
-  const anchorX = startTransform.cx + anchorOxCm * startTransform.pxPerCm;
-  const anchorY = startTransform.cy + anchorOyCm * startTransform.pxPerCm;
+  const startPt = clientToSvg(e.clientX, e.clientY);
+  const startPxPerCm = currentTransform.pxPerCm;
+  const isTarget = side === 'target';
   const pan = state[side];
   const lim = pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm;
+  const step = dimStep(pan, 'w');
+  // Ratio of outer handle offset from stage center to single-pan dimension (eliminates multi-pan drift)
+  const factorX = Math.max(0.5, Math.abs(handleCmX) / Math.max(1, startPwCm));
+  const factorY = Math.max(0.5, Math.abs(handleCmY) / Math.max(1, startPhCm));
 
   function onMove(ev) {
     const pt = clientToSvg(ev.clientX, ev.clientY);
-    const dxPx = Math.abs(pt.x - anchorX);
-    const dyPx = Math.abs(pt.y - anchorY);
-    const newWcm = Math.max(2, (dxPx * 2) / startTransform.pxPerCm);
-    const newHcm = Math.max(2, (dyPx * 2) / startTransform.pxPerCm);
+    const dxPx = (isTarget ? 1 : -1) * (pt.x - startPt.x);
+    const dyPx = pt.y - startPt.y;
+    const newWcm = Math.max(2, startPwCm + dxPx / (startPxPerCm * factorX));
+    const newHcm = Math.max(2, startPhCm + dyPx / (startPxPerCm * factorY));
 
     if (pan.shape === 'round') {
-      pan.d = Number(trimNum(clamp(roundTo(fromCm(newWcm, pan.unit), 0.5), lim.min, lim.max, pan.d), 1));
+      pan.d = Number(trimNum(clamp(roundTo(fromCm(newWcm, pan.unit), step), lim.min, lim.max, pan.d), 1));
     } else if (pan.shape === 'square') {
-      pan.w = Number(trimNum(clamp(roundTo(fromCm(newWcm, pan.unit), 0.5), lim.min, lim.max, pan.w), 1));
+      pan.w = Number(trimNum(clamp(roundTo(fromCm(newWcm, pan.unit), step), lim.min, lim.max, pan.w), 1));
     } else {
-      pan.w = Number(trimNum(clamp(roundTo(fromCm(newWcm, pan.unit), 0.5), lim.min, lim.max, pan.w), 1));
-      pan.l = Number(trimNum(clamp(roundTo(fromCm(newHcm, pan.unit), 0.5), lim.min, lim.max, pan.l), 1));
+      pan.w = Number(trimNum(clamp(roundTo(fromCm(newWcm, pan.unit), step), lim.min, lim.max, pan.w), 1));
+      pan.l = Number(trimNum(clamp(roundTo(fromCm(newHcm, pan.unit), step), lim.min, lim.max, pan.l), 1));
     }
     renderMetricsAndInputs();
     renderStage();
@@ -699,6 +711,7 @@ function startDrag(e, side, anchorOxCm, anchorOyCm, hitEl) {
 
   function endDrag() {
     isDragging = false;
+    dragScaleRef = null;
     hitEl.classList.remove('dragging');
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', endDrag);
@@ -716,7 +729,6 @@ function startDrag(e, side, anchorOxCm, anchorOyCm, hitEl) {
 function syncPresetHighlight() {
   const mapping = [
     ['preset6to8', '6to8'],
-    ['preset8to6', '8to6'],
     ['presetPizza', 'pizza'],
     ['presetR2S', 'r2s'],
     ['presetLoaf', 'loaf']
@@ -729,7 +741,7 @@ function syncPresetHighlight() {
   };
   for (const [id, key] of mapping) {
     const p = PRESETS[key];
-    const active = !state.useDepth && matchesPan(state.orig, p.orig) && matchesPan(state.target, p.target);
+    const active = matchesPan(state.orig, p.orig) && matchesPan(state.target, p.target);
     el(id).classList.toggle('active', active);
     el(id).setAttribute('aria-pressed', active ? 'true' : 'false');
   }
@@ -738,9 +750,9 @@ function syncPresetHighlight() {
 function syncSideControls(side) {
   const pan = state[side];
   const prefix = side === 'orig' ? 'orig' : 'target';
-  const listId = pan.unit === 'in' ? 'panSizesIn' : 'panSizesCm';
   const lim = pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm;
   const hLim = pan.unit === 'in' ? LIMITS.hIn : LIMITS.hCm;
+  const stepVal = String(dimStep(pan, 'w'));
 
   const isIn = pan.unit === 'in';
   el(prefix + 'UnitIn').classList.toggle('active', isIn);
@@ -764,15 +776,14 @@ function syncSideControls(side) {
   const wInput = el(prefix + 'WInput');
   const lInput = el(prefix + 'LInput');
   const hInput = el(prefix + 'HInput');
-  dInput.setAttribute('list', listId);
-  wInput.setAttribute('list', listId);
-  lInput.setAttribute('list', listId);
   for (const inp of [dInput, wInput, lInput]) {
     inp.min = lim.min;
     inp.max = lim.max;
+    inp.step = stepVal;
   }
   hInput.min = hLim.min;
   hInput.max = hLim.max;
+  hInput.step = '0.5';
 
   if (document.activeElement !== dInput) dInput.value = trimNum(pan.d, 1);
   if (document.activeElement !== wInput) wInput.value = trimNum(pan.w, 1);
@@ -813,6 +824,15 @@ function renderMetricsAndInputs() {
   el('origSummary').textContent = formatLegend(state.orig);
   el('targetSummary').textContent = formatLegend(state.target);
 
+  // Sync mobile sticky bar & pan editor tab summaries
+  el('mobileMultiplier').textContent = `×${ratio.toFixed(2)}`;
+  const mDelta = el('mobileDelta');
+  mDelta.className = badge.className;
+  mDelta.textContent = badge.textContent;
+  el('mobileSummary').textContent = `${formatDimLabel(state.orig)} → ${formatDimLabel(state.target)}`;
+  el('panTabOrigVal').textContent = formatDimLabel(state.orig);
+  el('panTabTargetVal').textContent = formatDimLabel(state.target);
+
   el('depthToggle').checked = state.useDepth;
   el('roundingSelect').value = state.rounding;
   el('origWidthLabel').textContent = state.orig.shape === 'rect' ? t.width : t.side;
@@ -822,6 +842,37 @@ function renderMetricsAndInputs() {
   syncSideControls('target');
   syncPresetHighlight();
   updateScaledOutputsOnly();
+}
+
+function updateIngredientTotals() {
+  const t = dict();
+  const totalRow = el('ingTotalRow');
+  const perPan = el('ingPerPanNote');
+  if (!state.ingredients.length) {
+    totalRow.hidden = true;
+    perPan.hidden = true;
+    return;
+  }
+  const ratio = currentRatio();
+  let sumOrig = 0;
+  let sumScaled = 0;
+  for (const item of state.ingredients) {
+    sumOrig += item.amount;
+    sumScaled += item.amount * ratio;
+  }
+  totalRow.hidden = false;
+  el('ingTotalOrig').textContent = `${trimNum(sumOrig, 1)} g`;
+  el('ingTotalScaled').textContent = `${formatWeight(sumScaled)} g`;
+
+  if (state.target.count > 1 && sumScaled > 0) {
+    const each = formatWeight(sumScaled / state.target.count);
+    perPan.textContent = (t.perPanSplit || 'Per pan (÷{n}): {w} g')
+      .replace('{n}', String(state.target.count))
+      .replace('{w}', each);
+    perPan.hidden = false;
+  } else {
+    perPan.hidden = true;
+  }
 }
 
 function updateScaledOutputsOnly() {
@@ -835,6 +886,7 @@ function updateScaledOutputsOnly() {
       out.textContent = formatWeight(item.amount * ratio) + ' g';
     }
   }
+  updateIngredientTotals();
 }
 
 function renderIngredients() {
@@ -873,6 +925,7 @@ function renderIngredients() {
       if (Number.isFinite(parsed) && parsed >= 0) {
         item.amount = clamp(parsed, 0, 99999, 0);
         out.textContent = formatWeight(item.amount * currentRatio()) + ' g';
+        updateIngredientTotals();
         saveState();
       }
     });
@@ -904,6 +957,7 @@ function renderIngredients() {
     li.append(nameInp, amtInp, out, delBtn);
     list.append(li);
   }
+  updateIngredientTotals();
 }
 
 function renderAll() {
@@ -912,7 +966,7 @@ function renderAll() {
   renderIngredients();
 }
 
-// Toast with optional Undo (no layout shift)
+// Toast with optional Undo (R098 Top Layer popover, safe fallback)
 let toastTimer = null;
 function showToast(msg, onUndo = null, duration = 1800) {
   const toast = el('toast');
@@ -920,10 +974,16 @@ function showToast(msg, onUndo = null, duration = 1800) {
   const undo = el('toastUndo');
   clearTimeout(toastTimer);
   txt.textContent = msg;
+  const hideToast = () => {
+    try {
+      if (toast.matches?.(':popover-open')) toast.hidePopover?.();
+    } catch {}
+    toast.hidden = true;
+  };
   if (onUndo) {
     undo.hidden = false;
     undo.onclick = () => {
-      toast.hidden = true;
+      hideToast();
       clearTimeout(toastTimer);
       onUndo();
     };
@@ -932,10 +992,30 @@ function showToast(msg, onUndo = null, duration = 1800) {
     undo.onclick = null;
   }
   toast.hidden = false;
-  toastTimer = setTimeout(() => {
-    toast.hidden = true;
-  }, duration);
+  try {
+    if (typeof toast.showPopover === 'function') {
+      if (toast.matches?.(':popover-open')) toast.hidePopover();
+      toast.showPopover();
+    }
+  } catch {}
+  toastTimer = setTimeout(hideToast, duration);
 }
+
+// Mobile segmented pan tabs
+function setActivePanTab(side) {
+  const grid = el('pansGrid');
+  if (!grid) return;
+  const targetSide = side === 'target' ? 'target' : 'orig';
+  grid.dataset.activeTab = targetSide;
+  const isOrig = targetSide === 'orig';
+  el('panTabOrig').classList.toggle('active', isOrig);
+  el('panTabOrig').setAttribute('aria-selected', isOrig ? 'true' : 'false');
+  el('panTabTarget').classList.toggle('active', !isOrig);
+  el('panTabTarget').setAttribute('aria-selected', !isOrig ? 'true' : 'false');
+}
+
+el('panTabOrig').onclick = () => setActivePanTab('orig');
+el('panTabTarget').onclick = () => setActivePanTab('target');
 
 // Explicit control bindings (every id literally referenced for static verification)
 function bindPreset(id, key) {
@@ -943,13 +1023,11 @@ function bindPreset(id, key) {
     const p = PRESETS[key];
     state.orig = { ...p.orig };
     state.target = { ...p.target };
-    state.useDepth = p.useDepth;
     saveState();
     renderAll();
   };
 }
 bindPreset('preset6to8', '6to8');
-bindPreset('preset8to6', '8to6');
 bindPreset('presetPizza', 'pizza');
 bindPreset('presetR2S', 'r2s');
 bindPreset('presetLoaf', 'loaf');
@@ -1001,10 +1079,15 @@ el('targetShapeRound').onclick = () => setShape('target', 'round');
 el('targetShapeSquare').onclick = () => setShape('target', 'square');
 el('targetShapeRect').onclick = () => setShape('target', 'rect');
 
-function stepDim(side, field, delta) {
+function stepDim(side, field, dir) {
   const pan = state[side];
   const lim = field === 'h' ? (pan.unit === 'in' ? LIMITS.hIn : LIMITS.hCm) : (pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm);
-  pan[field] = Number(trimNum(clamp(roundTo(pan[field] + delta, 0.5), lim.min, lim.max, pan[field]), 1));
+  const step = dimStep(pan, field);
+  const cur = pan[field];
+  const next = dir > 0
+    ? Math.floor(cur / step + 1 + 1e-6) * step
+    : Math.ceil(cur / step - 1 - 1e-6) * step;
+  pan[field] = Number(trimNum(clamp(next, lim.min, lim.max, cur), 1));
   saveState();
   renderMetricsAndInputs();
   renderStage();
@@ -1014,50 +1097,60 @@ function bindDimInput(id, side, field) {
   const input = el(id);
   input.addEventListener('input', () => {
     const val = Number(input.value);
-    if (!Number.isFinite(val) || val <= 0) return;
+    if (!Number.isFinite(val)) return;
     const pan = state[side];
     const lim = field === 'h' ? (pan.unit === 'in' ? LIMITS.hIn : LIMITS.hCm) : (pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm);
-    pan[field] = clamp(val, lim.min, lim.max, pan[field]);
+    // Avoid snapping mid-keystroke (e.g. typing "1" on the way to "18" cm)
+    if (val < lim.min || val > lim.max) return;
+    pan[field] = val;
     saveState();
     renderMetricsAndInputs();
     renderStage();
   });
   input.addEventListener('change', () => {
     const pan = state[side];
+    const lim = field === 'h' ? (pan.unit === 'in' ? LIMITS.hIn : LIMITS.hCm) : (pan.unit === 'in' ? LIMITS.dimIn : LIMITS.dimCm);
+    const val = Number(input.value);
+    if (Number.isFinite(val) && val > 0) {
+      pan[field] = Number(trimNum(clamp(val, lim.min, lim.max, pan[field]), 1));
+      saveState();
+      renderMetricsAndInputs();
+      renderStage();
+    }
     input.value = trimNum(pan[field], 1);
   });
 }
 
-el('origDMinus').onclick = () => stepDim('orig', 'd', -0.5);
-el('origDPlus').onclick = () => stepDim('orig', 'd', 0.5);
+el('origDMinus').onclick = () => stepDim('orig', 'd', -1);
+el('origDPlus').onclick = () => stepDim('orig', 'd', 1);
 bindDimInput('origDInput', 'orig', 'd');
 
-el('origWMinus').onclick = () => stepDim('orig', 'w', -0.5);
-el('origWPlus').onclick = () => stepDim('orig', 'w', 0.5);
+el('origWMinus').onclick = () => stepDim('orig', 'w', -1);
+el('origWPlus').onclick = () => stepDim('orig', 'w', 1);
 bindDimInput('origWInput', 'orig', 'w');
 
-el('origLMinus').onclick = () => stepDim('orig', 'l', -0.5);
-el('origLPlus').onclick = () => stepDim('orig', 'l', 0.5);
+el('origLMinus').onclick = () => stepDim('orig', 'l', -1);
+el('origLPlus').onclick = () => stepDim('orig', 'l', 1);
 bindDimInput('origLInput', 'orig', 'l');
 
-el('origHMinus').onclick = () => stepDim('orig', 'h', -0.5);
-el('origHPlus').onclick = () => stepDim('orig', 'h', 0.5);
+el('origHMinus').onclick = () => stepDim('orig', 'h', -1);
+el('origHPlus').onclick = () => stepDim('orig', 'h', 1);
 bindDimInput('origHInput', 'orig', 'h');
 
-el('targetDMinus').onclick = () => stepDim('target', 'd', -0.5);
-el('targetDPlus').onclick = () => stepDim('target', 'd', 0.5);
+el('targetDMinus').onclick = () => stepDim('target', 'd', -1);
+el('targetDPlus').onclick = () => stepDim('target', 'd', 1);
 bindDimInput('targetDInput', 'target', 'd');
 
-el('targetWMinus').onclick = () => stepDim('target', 'w', -0.5);
-el('targetWPlus').onclick = () => stepDim('target', 'w', 0.5);
+el('targetWMinus').onclick = () => stepDim('target', 'w', -1);
+el('targetWPlus').onclick = () => stepDim('target', 'w', 1);
 bindDimInput('targetWInput', 'target', 'w');
 
-el('targetLMinus').onclick = () => stepDim('target', 'l', -0.5);
-el('targetLPlus').onclick = () => stepDim('target', 'l', 0.5);
+el('targetLMinus').onclick = () => stepDim('target', 'l', -1);
+el('targetLPlus').onclick = () => stepDim('target', 'l', 1);
 bindDimInput('targetLInput', 'target', 'l');
 
-el('targetHMinus').onclick = () => stepDim('target', 'h', -0.5);
-el('targetHPlus').onclick = () => stepDim('target', 'h', 0.5);
+el('targetHMinus').onclick = () => stepDim('target', 'h', -1);
+el('targetHPlus').onclick = () => stepDim('target', 'h', 1);
 bindDimInput('targetHInput', 'target', 'h');
 
 function stepCount(side, delta) {
@@ -1150,6 +1243,16 @@ el('copyRecipeBtn').onclick = async () => {
     const name = item.key ? t[item.key] : (item.name || t.newIngredient);
     return `${name}: ${formatWeight(item.amount * ratio)} g`;
   });
+  if (state.ingredients.length > 0) {
+    const sumScaled = state.ingredients.reduce((acc, x) => acc + x.amount * ratio, 0);
+    lines.push(`${t.totalWeight}: ${formatWeight(sumScaled)} g`);
+    if (state.target.count > 1 && sumScaled > 0) {
+      const each = formatWeight(sumScaled / state.target.count);
+      lines.push((t.perPanSplit || 'Per pan (÷{n}): {w} g')
+        .replace('{n}', String(state.target.count))
+        .replace('{w}', each));
+    }
+  }
   const ok = await copyText([header, ...lines].join('\n'));
   showToast(ok ? t.toastRecipeCopied : t.toastCopyFailed);
 };

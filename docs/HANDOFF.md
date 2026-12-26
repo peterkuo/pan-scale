@@ -24,6 +24,18 @@
 
 - 正式站僅於 `https://peterkuo.github.io/pan-scale/` 及其 `index.html` 使用 GoatCounter（固定路徑 `/pan-scale/`、固定標題 `pan-scale`），排除網址參數、片段與配方。本機、離線與下載版不計數。
 
+## 測試與驗收結果（2026-12-26 · v002 REVIEW 修繕）
+
+- 依 `docs/REVIEW.md`（原評分 79）完成全部 5 項功能 Bug 與 Top 3 高槓桿升級修繕，並進版至 `v002`（重建 `offline.html`）：
+  1. **多模拖拉與輸入手感**：重寫 `startDrag()` 改採起始比例尺與外緣偏移係數（`factorX`/`factorY`）增量換算，拖拉中鎖定最大基準比例尺防飄移、放開自動置中；SVG `.drag-hit` 半徑放大至 `26`（手機實際 `≥44px`），`.ing-del-btn`／`.step-btn`／`.preset-chip` 達 `44px`；`stepDim()` 改為 `cm` 步進 `1`、`in` 與高度 `h` 步進 `0.5` 且整倍數對齊；`bindDimInput()` 不再於輸入首碼瞬間 clamp 閃爍；移除數字欄 `datalist`；`rect` 鍵盤方向鍵支援 `↑/↓` 調長、`←/→` 調寬。
+  2. **手機端不失明配置與焦點重設**：`<560px` 將 `.stage-column` 改為精簡置頂 sticky 預覽（含即時倍率與原→目標膠囊條），並以「原烤模／目標烤模」分段頁籤（`.pan-tabs`）一次展開一張編輯卡，解決滑動調尺寸時看不到圖紙與倍率的問題；移除重複的 `#preset8to6`、`#presetLoaf` 補標 `18×8 cm`；`#shareBtn` 降回描邊鈕，將主強調色還給 `#copyRecipeBtn`（複製換算配方）。
+  3. **烘焙實戰細節與規範合規**：`bindPreset()` 保留既有 `state.useDepth` 高度模式；`sanitizeIngredients()` 允許清空食材後重載維持空清單不復活；食材卡底部新增總重加總列（`#ingTotalRow`）與多模（`target.count > 1`）每模均分提示（`#ingPerPanNote`），並同步納入複製配方文字與 18 語系（`locales.js`）；`#toast` 升級為 `popover="manual"` Top Layer（R098）。
+- 驗證結果：
+  - `node tools/prepare-preview.mjs`：`Preview v002`（`version.js` 進版 `v002`、`offline.html` 重建完成）。
+  - `node --test tools/verify.mjs`：19/19 PASS。
+  - `node ../webapp-kit/tools/stability-lint.mjs pan-scale --strict`：PASS（0 error, 0 warn）。
+  - `node ../webapp-kit/tools/stability-smoke.mjs pan-scale`：PASS（5/5 gates）。
+
 ## 測試與驗收結果（2026-12-25）
 
 - `node --test tools/verify.mjs`：19/19 PASS。
