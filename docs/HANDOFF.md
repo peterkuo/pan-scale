@@ -24,6 +24,11 @@
 
 - 正式站僅於 `https://peterkuo.github.io/pan-scale/` 及其 `index.html` 使用 GoatCounter（固定路徑 `/pan-scale/`、固定標題 `pan-scale`），排除網址參數、片段與配方。本機、離線與下載版不計數。
 
+## 測試與驗收結果（2026-12-27 · v003 Wave 3 煙霧測試修復）
+
+- `style.css`：於 `@media (max-width: 559px)` 將 `.stage-column` 由 `position: sticky` 改回 `position: static`，並於 `(max-width: 559px) and (min-height: 600px)` 採不重疊雙區垂直分割（預覽固定上方、`.controls-column` 獨立捲動），徹底消除 `#panTabOrig`／`#panTabTarget` 等控件捲到底部被 `section.stage-column` 遮擋，同時保留滑動調尺寸時預覽圖紙與倍率始終可見的體驗；重建 `offline.html`（`v003`）。
+- 驗證結果：`stability-lint.mjs pan-scale` PASS（0 error / 1 warn）、`node --test tools/verify.mjs`（19/19 PASS）、`stability-smoke.mjs pan-scale`（8/8 gates）。
+
 ## 測試與驗收結果（2026-12-26 · v002 REVIEW 修繕）
 
 - 依 `docs/REVIEW.md`（原評分 79）完成全部 5 項功能 Bug 與 Top 3 高槓桿升級修繕，並進版至 `v002`（重建 `offline.html`）：
